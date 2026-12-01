@@ -167,14 +167,50 @@ textarea{min-height:70px; resize:vertical;}
 .err{color:var(--bad); margin-top:12px; font-size:14px; display:none;}
 .hidden{display:none !important;}
 /* Photo step (checkout + check-in) */
-label.photo-btn{
-  display:block; text-align:center; margin:8px 0 0; padding:16px 10px; border:2px dashed var(--orange);
+label.photo-btn, button.photo-btn{
+  display:block; width:100%; font-family:inherit; text-align:center; margin:8px 0 0; padding:16px 10px; border:2px dashed var(--orange);
   border-radius:10px; color:var(--orange); font-size:16px; font-weight:bold; background:transparent; cursor:pointer;
 }
-label.photo-btn.done{border-style:solid; border-color:var(--good); color:var(--good); background:var(--good-bg);}
+label.photo-btn.done, button.photo-btn.done{border-style:solid; border-color:var(--good); color:var(--good); background:var(--good-bg);}
 .photo-preview{display:block; width:100%; max-height:220px; object-fit:cover; border-radius:10px; margin-top:8px; border:1px solid var(--border);}
 .photo-link{background:none; border:none; padding:0; margin-top:4px; color:var(--orange); font-size:12px; font-weight:bold; text-decoration:underline;}
 .photo-link + .photo-link{margin-left:12px;}
+/* Due dates */
+.pill-due{background:var(--bg); color:var(--text); border:1px solid var(--border);}
+.card.pastdue{border-color:var(--issue); background:var(--issue-bg);}
+.card.overdue-hard{border-color:var(--bad); background:var(--bad-bg);}
+.stat.s-late .n{color:var(--bad);}
+.btn-row{display:flex; gap:8px;}
+.btn-row .tap-btn{flex:1;}
+input[type=date]{width:100%; padding:12px; border:1px solid var(--border); border-radius:8px; font-size:16px; background:var(--bg); color:var(--text); font-family:inherit;}
+/* Returning for someone else */
+.other-box{background:var(--issue-bg); border:2px solid var(--issue); border-radius:10px; padding:12px; margin-top:4px; font-size:14px;}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+.chip{padding:8px 10px; border-radius:20px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:13px;}
+.chip.sel{border-color:var(--issue); background:var(--issue-bg); color:var(--issue); font-weight:bold;}
+.link-btn{display:block; width:100%; margin-top:14px; padding:12px; border-radius:8px; border:1px dashed var(--sub); background:transparent; color:var(--sub); font-weight:bold; font-size:14px;}
+.card.review{border-color:var(--issue);}
+/* Camera */
+#overlayCam{background:#000; align-items:stretch; z-index:70;}
+.cam-wrap{position:relative; width:100%; max-width:640px; margin:0 auto; display:flex; flex-direction:column; height:100%;}
+#camVideo{flex:1; width:100%; min-height:0; object-fit:cover; background:#000;}
+.cam-bar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px)); background:#000;}
+.cam-shoot{width:76px; height:76px; border-radius:50%; border:6px solid #fff; background:var(--orange);}
+.cam-shoot[disabled]{opacity:.4;}
+.cam-side{min-width:90px; padding:12px; border-radius:8px; border:1px solid #fff; background:transparent; color:#fff; font-weight:bold;}
+.cam-msg{color:#fff; padding:18px; text-align:center; font-size:15px; line-height:1.4;}
+.cam-hint{position:absolute; top:calc(10px + env(safe-area-inset-top,0px)); left:0; right:0; text-align:center; color:#fff; font-size:14px; text-shadow:0 1px 3px #000;}
+label.cam-upload{display:block; margin:10px auto 0; max-width:320px; padding:14px; border-radius:8px; background:#fff; color:#20282D; text-align:center; font-weight:bold; font-size:15px; color:#20282D;}
+.photo-flag{display:inline-block; font-size:11px; font-weight:bold; color:var(--issue); margin-top:4px;}
+/* Photo review */
+.thumbs{display:flex; gap:8px; margin-top:8px;}
+.thumb{flex:1; min-width:0;}
+.thumb img{width:100%; height:130px; object-fit:cover; border-radius:8px; border:1px solid var(--border); background:var(--bg); display:block;}
+.thumb .cap{font-size:11px; color:var(--sub); margin-top:2px;}
+.review-actions{display:flex; gap:8px; margin-top:8px;}
+.btn-ok{flex:1; padding:12px; border-radius:8px; border:none; background:var(--good); color:#fff; font-weight:bold;}
+.btn-problem{flex:1; padding:12px; border-radius:8px; border:none; background:var(--bad); color:#fff; font-weight:bold;}
+.admin-btn{width:100%; padding:12px; border-radius:8px; border:1px solid var(--primary); background:var(--card); color:var(--text); font-weight:bold; font-size:14px; margin-top:8px;}
 </style>
 </head>
 <body>
@@ -212,7 +248,16 @@ label.photo-btn.done{border-style:solid; border-color:var(--good); color:var(--g
       <button class="btn-big btn-in" id="btnIn" onclick="openCheckin()"></button>
     </div>
 
+    <h2 class="section" id="hMine"></h2>
+    <div id="mineList"></div>
+
     <div class="grid" id="stats"></div>
+
+    <div id="adminTools" class="hidden">
+      <h2 class="section"><span id="hReview"></span> <span id="reviewCount" class="badge" style="display:none;"></span></h2>
+      <div id="reviewList"></div>
+      <button class="admin-btn" id="btnPhotoReview" onclick="openPhotoReview()"></button>
+    </div>
 
     <h2 class="section"><span id="hAttn"></span> <span id="attnCount" class="badge" style="display:none;"></span></h2>
     <div id="attnList"></div>
@@ -239,8 +284,8 @@ label.photo-btn.done{border-style:solid; border-color:var(--good); color:var(--g
     <div id="chosen" class="chosen hidden"></div>
 
     <label id="lblPhotoOut"></label>
-    <input type="file" id="outPhoto" class="hidden" accept="image/*" capture="environment" onchange="photoPicked('out')">
-    <label for="outPhoto" class="photo-btn" id="btnPhotoOut"></label>
+    <input type="file" id="outPhoto" class="hidden" accept="image/*" onchange="photoPicked('out')">
+    <button type="button" class="photo-btn" id="btnPhotoOut" onclick="openCamera('out')"></button>
     <img id="outPreview" class="photo-preview hidden" alt="">
 
     <label id="lblNotes"></label>
@@ -289,6 +334,7 @@ label.photo-btn.done{border-style:solid; border-color:var(--good); color:var(--g
   <div class="sheet">
     <h3 id="pickTitle"></h3>
     <div id="pickerList"></div>
+    <button type="button" class="link-btn" id="btnOthers" onclick="showOthersToReturn()"></button>
     <div class="sheet-actions">
       <button class="btn-cancel" id="btnPickCancel" onclick="closeAll()"></button>
     </div>
@@ -299,6 +345,12 @@ label.photo-btn.done{border-style:solid; border-color:var(--good); color:var(--g
 <div class="overlay" id="overlayIn">
   <div class="sheet">
     <h3 id="inTitle"></h3>
+    <div id="otherWrap" class="hidden">
+      <div class="other-box" id="otherInfo"></div>
+      <label id="lblReason"></label>
+      <div class="chips" id="reasonChips"></div>
+      <textarea id="inReason"></textarea>
+    </div>
     <label id="lblCond"></label>
     <div class="cond-row">
       <button type="button" class="cond-btn" id="condGood" onclick="pickCondition('good')"></button>
@@ -310,12 +362,55 @@ label.photo-btn.done{border-style:solid; border-color:var(--good); color:var(--g
       <textarea id="inNote"></textarea>
     </div>
     <label id="lblPhotoIn"></label>
-    <input type="file" id="inPhoto" class="hidden" accept="image/*" capture="environment" onchange="photoPicked('in')">
-    <label for="inPhoto" class="photo-btn" id="btnPhotoIn"></label>
+    <input type="file" id="inPhoto" class="hidden" accept="image/*" onchange="photoPicked('in')">
+    <button type="button" class="photo-btn" id="btnPhotoIn" onclick="openCamera('in')"></button>
     <img id="inPreview" class="photo-preview hidden" alt="">
     <div class="sheet-actions">
       <button type="button" class="btn-cancel" id="btnInCancel" onclick="closeAll()"></button>
       <button type="button" class="btn-submit" id="btnInSubmit" onclick="submitCheckin()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Built-in camera: photo must be taken right now; no gallery -->
+<div class="overlay" id="overlayCam">
+  <div class="cam-wrap">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <div class="cam-hint" id="camHint"></div>
+    <div id="camFallback" class="hidden">
+      <div class="cam-msg" id="camMsg"></div>
+      <label class="cam-upload" id="camUpload"></label>
+    </div>
+    <div class="cam-bar">
+      <button type="button" class="cam-side" id="camCancel" onclick="closeCamera()"></button>
+      <button type="button" class="cam-shoot" id="camShoot" onclick="shootPhoto()" aria-label="Take photo"></button>
+      <span style="min-width:90px;"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Change expected return date -->
+<div class="overlay" id="overlayDue">
+  <div class="sheet">
+    <h3 id="dueTitle"></h3>
+    <label id="lblDue"></label>
+    <input type="date" id="dueInput">
+    <div class="hint" id="dueHint"></div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnDueCancel" onclick="closeAll()"></button>
+      <button class="btn-submit" id="btnDueSave" onclick="saveDueDate()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin: photo review -->
+<div class="overlay" id="overlayReview">
+  <div class="sheet">
+    <h3 id="prTitle"></h3>
+    <div class="hint" id="prHint"></div>
+    <div id="prList"></div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnPrClose" onclick="closeAll()" style="flex:1;"></button>
     </div>
   </div>
 </div>
@@ -369,7 +464,28 @@ const T = {
     needPhoto:"Tome una foto de la herramienta primero.", uploading:"Subiendo foto…",
     photoErr:"No se pudo subir la foto. Revise la señal e intente de nuevo.",
     photoOut:"Foto al salir", photoIn:"Foto al regresar",
-    nothingMine:"No tiene herramientas a su nombre."
+    nothingMine:"No tiene herramientas a su nombre.",
+    mine:"Mis herramientas", noneMine:"No tiene herramientas afuera.", others:"Afuera con otros",
+    due:"Vence", pastDue:"Atrasada", overdue:"VENCIDA", daysLate:"días tarde", overdueStat:"Vencidas",
+    changeDue:"Cambiar fecha", dueTitle:"Cambiar fecha de regreso:", lblDue:"Nueva fecha de regreso",
+    dueHint:"Puede elegir hasta 90 días desde hoy.", save:"Guardar", dueSaved:"Fecha cambiada.",
+    errBadDate:"Elija una fecha entre hoy y 90 días.", errNotYours:"Esa herramienta no está a su nombre.",
+    returnOther:"Devolver herramienta de otra persona →", othersTitle:"Herramientas de otras personas",
+    noOthers:"Nadie más tiene herramientas afuera.",
+    otherInfo:"Esta herramienta está a nombre de {name}. Usted la está devolviendo por esa persona. Quedará registrado y el administrador lo revisará.",
+    lblReason:"¿Por qué la devuelve usted? (obligatorio)",
+    reasons:["Me la entregó","La encontré en la obra","No está en la obra hoy","Me pidió que la devolviera"],
+    needReason:"Escriba por qué la está devolviendo usted.",
+    review:"Devueltas por otra persona — revisar", reviewNone:"Nada que revisar.",
+    returnedFor:"devolvió la herramienta de", reasonLbl:"Razón:", markReviewed:"✓ Revisado", reviewedDone:"Marcado como revisado.",
+    photoReviewBtn:"📷 Revisar fotos", prTitle:"Revisar fotos", prHint:"Compare la foto de salida con la de regreso. Las marcadas aparecen primero.",
+    prNone:"No hay fotos por revisar.", looksGood:"✓ Se ve bien", problem:"⚠ Problema",
+    problemNote:"¿Cuál es el problema?", saveProblem:"Guardar problema", reviewSaved:"Revisión guardada.",
+    flagUpload:"⚠ Foto subida, no tomada en vivo", flagOther:"⚠ Devuelta por otra persona",
+    photoProblem:"Foto: problema", outLbl:"Salida", inLbl:"Regreso",
+    camHint:"Apunte a la herramienta y toque el botón", camCancel:"Cancelar",
+    camFail:"No se pudo abrir la cámara. Puede subir una foto, pero quedará marcada para revisión.",
+    camUpload:"Subir una foto", pickToolFirst:"Elija la herramienta primero."
   },
   en: {
     tagline:"Log what goes out, log what comes back, with condition and date.",
@@ -409,7 +525,28 @@ const T = {
     needPhoto:"Take a photo of the tool first.", uploading:"Uploading photo…",
     photoErr:"Couldn't upload the photo. Check your signal and try again.",
     photoOut:"Photo out", photoIn:"Photo in",
-    nothingMine:"You don't have any tools checked out."
+    nothingMine:"You don't have any tools checked out.",
+    mine:"My Tools", noneMine:"You don't have any tools out.", others:"Out with others",
+    due:"Due", pastDue:"Past due", overdue:"OVERDUE", daysLate:"days late", overdueStat:"Overdue",
+    changeDue:"Change date", dueTitle:"Change return date:", lblDue:"New return date",
+    dueHint:"You can pick up to 90 days from today.", save:"Save", dueSaved:"Date changed.",
+    errBadDate:"Pick a date between today and 90 days out.", errNotYours:"That tool isn't checked out to you.",
+    returnOther:"Return someone else's tool →", othersTitle:"Other people's tools",
+    noOthers:"Nobody else has tools out.",
+    otherInfo:"This tool is checked out to {name}. You are returning it for them. This is recorded and the admin will review it.",
+    lblReason:"Why are you returning it? (required)",
+    reasons:["They handed it to me","Found it on the jobsite","They're not on site today","They asked me to return it"],
+    needReason:"Write why you are returning it.",
+    review:"Returned by someone else — review", reviewNone:"Nothing to review.",
+    returnedFor:"returned the tool for", reasonLbl:"Reason:", markReviewed:"✓ Reviewed", reviewedDone:"Marked as reviewed.",
+    photoReviewBtn:"📷 Review photos", prTitle:"Review photos", prHint:"Compare the photo out with the photo in. Flagged ones are first.",
+    prNone:"No photos to review.", looksGood:"✓ Looks good", problem:"⚠ Problem",
+    problemNote:"What's the problem?", saveProblem:"Save problem", reviewSaved:"Review saved.",
+    flagUpload:"⚠ Uploaded photo, not taken live", flagOther:"⚠ Returned by someone else",
+    photoProblem:"Photo: problem", outLbl:"Out", inLbl:"In",
+    camHint:"Point at the tool and tap the button", camCancel:"Cancel",
+    camFail:"Couldn't open the camera. You can upload a photo, but it will be flagged for review.",
+    camUpload:"Upload a photo", pickToolFirst:"Pick the tool first."
   }
 };
 
@@ -429,7 +566,50 @@ const CANCEL_MS = 3 * 60 * 1000;   // how long someone can undo a checkout (must
 const PHOTO_BUCKET = 'tool-photos'; // private Supabase Storage bucket; each person can only upload into their own folder
 const PHOTO_MAX_PX = 1600;          // photos are shrunk to this size before upload (saves jobsite data)
 let photos = { out: null, in: null };          // the photo waiting to be uploaded
+let photoLive = { out: false, in: false };     // true = taken with the built-in camera just now
 let previewUrls = { out: null, in: null };
+let graceDays = 9;                             // from app_settings: days after the due date before "overdue"
+let pendingReviews = [];                       // admin: tools returned by someone other than the holder
+let photoReviewCount = 0;                      // admin: returned checkouts whose photos aren't reviewed yet
+
+function isAdmin(){ return !!(profile && profile.role === 'admin'); }
+function toolName(c){ return c && c.tools ? c.tools.name_en : ''; }
+
+/* ---------- DUE DATES ---------- */
+// Dates like "2026-12-10" are compared as text, which sorts correctly.
+function laToday(){ return new Date().toLocaleDateString('sv-SE', { timeZone:TZ }); }
+function addDays(day, n){
+  const d = new Date(day + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function daysBetween(a, b){ return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000); }
+function fmtDay(day){
+  if(!day) return '';
+  return new Date(day + 'T12:00:00Z').toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US',
+    { month:'short', day:'numeric', timeZone:'UTC' });
+}
+// on_time until the due date; past_due the day after; overdue once graceDays have passed after the due date
+function dueState(c){
+  if(!c.expected_return_date) return 'on_time';
+  const today = laToday();
+  if(today >= addDays(c.expected_return_date, graceDays)) return 'overdue';
+  if(today > c.expected_return_date) return 'past_due';
+  return 'on_time';
+}
+function duePill(c){
+  const st = dueState(c);
+  if(!c.expected_return_date) return '<span class="pill pill-out">OUT</span>';
+  if(st === 'overdue') return '<span class="pill pill-bad">' + t('overdue') + '</span>';
+  if(st === 'past_due') return '<span class="pill pill-issue">' + t('pastDue') + '</span>';
+  return '<span class="pill pill-due">' + t('due') + ' ' + fmtDay(c.expected_return_date) + '</span>';
+}
+function dueMeta(c){
+  if(!c.expected_return_date) return '';
+  const st = dueState(c);
+  if(st === 'on_time') return '';
+  return ' — ' + t('due') + ' ' + fmtDay(c.expected_return_date) + ', ' + daysBetween(c.expected_return_date, laToday()) + ' ' + t('daysLate');
+}
 
 function t(k){ return T[lang][k]; }
 function $(id){ return document.getElementById(id); }
@@ -497,6 +677,23 @@ function applyLang(){
   $('lblPhotoIn').textContent = t('photo');
   setPhotoBtn('out');
   setPhotoBtn('in');
+  $('hMine').textContent = t('mine');
+  $('hReview').textContent = t('review');
+  $('btnOthers').textContent = t('returnOther');
+  $('lblReason').textContent = t('lblReason');
+  $('inReason').placeholder = '';
+  $('camHint').textContent = t('camHint');
+  $('camCancel').textContent = t('camCancel');
+  $('camMsg').textContent = t('camFail');
+  $('camUpload').textContent = t('camUpload');
+  $('lblDue').textContent = t('lblDue');
+  $('dueHint').textContent = t('dueHint');
+  $('btnDueCancel').textContent = t('cancel');
+  $('btnDueSave').textContent = t('save');
+  $('prTitle').textContent = t('prTitle');
+  $('prHint').textContent = t('prHint');
+  $('btnPrClose').textContent = t('close');
+  renderReasonChips();
   if(profile){ $('btnExport').classList.toggle('hidden', profile.role !== 'admin'); }
   if(profile){
     $('who').textContent = t('hello') + ', ' + profile.full_name + (profile.role === 'admin' ? ' (' + t('admin') + ')' : '');
@@ -574,12 +771,13 @@ async function logout(){
 
 /* ---------- LOAD DATA ---------- */
 async function loadAll(){
-  const [toolsRes, outsRes, recentRes, repairsRes] = await Promise.all([
+  const admin = isAdmin();
+  const [toolsRes, outsRes, recentRes, repairsRes, settingsRes, reviewRes, photoCountRes] = await Promise.all([
     sb.from('tools')
       .select('tool_code,name_en,name_es,category,location,status,needs_attention,attention_note')
       .order('tool_code'),
     sb.from('checkouts')
-      .select('id,tool_code,user_id,out_at,due_check_at,notes_out,tools(name_en),owner:profiles!checkouts_user_id_fkey(full_name)')
+      .select('id,tool_code,user_id,out_at,due_check_at,expected_return_date,notes_out,tools(name_en),owner:profiles!checkouts_user_id_fkey(full_name)')
       .is('in_at', null)
       .order('out_at', { ascending:true }),
     sb.from('checkouts')
@@ -590,8 +788,27 @@ async function loadAll(){
       .limit(8),
     sb.from('repairs')
       .select('id,tool_code,severity,status,reported_at,reported_note,sent_to,reporter:profiles!repairs_reported_by_fkey(full_name)')
-      .neq('status', 'fixed')
+      .neq('status', 'fixed'),
+    sb.from('app_settings').select('key,value'),
+    admin ? sb.from('checkouts')
+      .select('id,tool_code,in_at,condition,condition_note,return_reason,photo_in_path,tools(name_en),' +
+              'owner:profiles!checkouts_user_id_fkey(full_name),checker:profiles!checkouts_checked_in_by_fkey(full_name)')
+      .eq('review_status', 'pending')
+      .order('in_at', { ascending:true }) : Promise.resolve({ data: [] }),
+    admin ? sb.from('checkouts')
+      .select('id', { count:'exact', head:true })
+      .not('in_at', 'is', null).is('cancelled_at', null).is('photo_review', null)
+      .not('photo_out_path', 'is', null) : Promise.resolve({ count: 0 })
   ]);
+
+  // Settings and admin lists are extras: if they fail, the main screen still works.
+  (settingsRes.data || []).forEach(r => {
+    if(r.key === 'overdue_grace_days'){ const v = parseInt(r.value, 10); if(v >= 0) graceDays = v; }
+  });
+  pendingReviews = reviewRes.data || [];
+  photoReviewCount = photoCountRes.count || 0;
+  if(reviewRes.error) console.error(reviewRes.error);
+  if(photoCountRes.error) console.error(photoCountRes.error);
 
   if(toolsRes.error || outsRes.error || recentRes.error){
     console.error(toolsRes.error, outsRes.error, recentRes.error);
@@ -616,6 +833,22 @@ function warnHtml(x){
   return '<div class="warn">⚠️ ' + t('knownIssue') + ' ' + escapeHtml(x.attention_note || '') + '</div>';
 }
 
+// One card for a tool that is out: name, who has it, since when, due-date badge
+function outCard(c){
+  const st = dueState(c);
+  const days = daysSince(c.out_at);
+  const div = document.createElement('div');
+  div.className = 'card' + (st === 'overdue' ? ' overdue-hard' : (st === 'past_due' ? ' pastdue' : ''));
+  div.innerHTML =
+    '<div class="row-top"><div>' +
+      '<div class="item-name">' + codeTag(c.tool_code) + escapeHtml(toolName(c)) + '</div>' +
+      '<div class="meta">' + t('outTo') + ' ' + escapeHtml(c.owner ? c.owner.full_name : '') + ' — ' + t('since') + ' ' + fmtDate(c.out_at) +
+        (days >= 1 ? ' — ' + days + ' ' + t('days') : '') + dueMeta(c) + '</div>' +
+    '</div>' + duePill(c) + '</div>' +
+    (c.notes_out ? '<div class="note">' + escapeHtml(c.notes_out) + '</div>' : '');
+  return div;
+}
+
 function render(){
   // Inventory counts
   const n = s => tools.filter(x => x.status === s).length;
@@ -625,6 +858,10 @@ function render(){
     '<div class="stat"><div class="n">' + n('available') + '</div><div class="l">' + t('available') + '</div></div>' +
     '<div class="stat s-out"><div class="n">' + n('out') + '</div><div class="l">' + t('outStat') + '</div></div>' +
     '<div class="stat s-bad"><div class="n">' + n('needs_repair') + '</div><div class="l">' + t('repairStat') + '</div></div>';
+  const lateCount = outs.filter(c => dueState(c) === 'overdue').length;
+  if(lateCount > 0){
+    statsHtml += '<div class="stat s-late"><div class="n">' + lateCount + '</div><div class="l">' + t('overdueStat') + '</div></div>';
+  }
   if(lostRet > 0){
     statsHtml += '<div class="stat"><div class="n">' + lostRet + '</div><div class="l">' + t('lostRetired') + '</div></div>';
   }
@@ -677,53 +914,96 @@ function render(){
     attnEl.innerHTML = '<div class="empty">' + t('nothingFlagged') + '</div>';
   }
 
-  // Currently out
-  const outEl = $('outList');
+  // My tools (top of the screen) and everyone else's
+  const myOuts = outs.filter(c => me && c.user_id === me.id);
+  const otherOuts = outs.filter(c => !(me && c.user_id === me.id));
   let soonest = Infinity;
-  if(outs.length){
-    outEl.innerHTML = '';
-    outs.forEach(c => {
-      const days = daysSince(c.out_at);
-      const askStill = new Date(c.due_check_at).getTime() < Date.now();
-      const div = document.createElement('div');
-      div.className = 'card' + (askStill ? ' overdue' : '');
-      const who = c.owner ? c.owner.full_name : '';
-      div.innerHTML =
-        '<div class="row-top"><div>' +
-          '<div class="item-name">' + codeTag(c.tool_code) + escapeHtml(c.tools ? c.tools.name_en : '') + '</div>' +
-          '<div class="meta">' + t('outTo') + ' ' + escapeHtml(who) + ' — ' + t('since') + ' ' + fmtDate(c.out_at) +
-            (days >= 1 ? ' — ' + days + ' ' + t('days') : '') + '</div>' +
-        '</div><span class="pill pill-out">OUT</span></div>' +
-        (c.notes_out ? '<div class="note">' + escapeHtml(c.notes_out) + '</div>' : '');
-      if(askStill && me && c.user_id === me.id){
-        const q = document.createElement('div');
-        q.className = 'note';
-        q.textContent = t('stillOut');
-        div.appendChild(q);
-        const b = document.createElement('button');
-        b.className = 'tap-btn';
-        b.textContent = t('yesStillOut');
-        b.onclick = () => extendCheckout(c.id);
-        div.appendChild(b);
-      }
-      // "Wrong item? Cancel" - only for the person who took it, only for the first 3 minutes
+
+  const mineEl = $('mineList');
+  if(myOuts.length){
+    mineEl.innerHTML = '';
+    myOuts.forEach(c => {
+      const div = outCard(c);
+      const row = document.createElement('div');
+      row.className = 'btn-row';
+      const db = document.createElement('button');
+      db.className = 'tap-btn';
+      db.textContent = '📅 ' + t('changeDue');
+      db.onclick = () => openDueDate(c);
+      row.appendChild(db);
+      // "Wrong item? Cancel" - only for the first 3 minutes
       const ageMs = Date.now() - new Date(c.out_at).getTime();
-      if(me && c.user_id === me.id && ageMs < CANCEL_MS){
+      if(ageMs < CANCEL_MS){
         const cb = document.createElement('button');
         cb.className = 'tap-btn';
         cb.textContent = t('cancelBtn');
         cb.onclick = () => cancelCheckout(c);
-        div.appendChild(cb);
+        row.appendChild(cb);
         soonest = Math.min(soonest, CANCEL_MS - ageMs);
       }
-      outEl.appendChild(div);
+      div.appendChild(row);
+      mineEl.appendChild(div);
     });
+  } else {
+    mineEl.innerHTML = '<div class="empty">' + t('noneMine') + '</div>';
+  }
+
+  $('hOut').textContent = t('others');
+  const outEl = $('outList');
+  if(otherOuts.length){
+    outEl.innerHTML = '';
+    // Most overdue first
+    otherOuts.slice().sort((a, b) => (a.expected_return_date || '9999') < (b.expected_return_date || '9999') ? -1 : 1)
+      .forEach(c => {
+        const div = outCard(c);
+        if(isAdmin()){
+          const db = document.createElement('button');
+          db.className = 'tap-btn';
+          db.textContent = '📅 ' + t('changeDue');
+          db.onclick = () => openDueDate(c);
+          div.appendChild(db);
+        }
+        outEl.appendChild(div);
+      });
   } else {
     outEl.innerHTML = '<div class="empty">' + t('nothingOut') + '</div>';
   }
   // Redraw right when the cancel button should disappear
   clearTimeout(cancelTimer);
   if(soonest !== Infinity){ cancelTimer = setTimeout(render, soonest + 300); }
+
+  // Admin: returns made by someone other than the holder
+  $('adminTools').classList.toggle('hidden', !isAdmin());
+  if(isAdmin()){
+    const rc = $('reviewCount');
+    const rl = $('reviewList');
+    rc.style.display = pendingReviews.length ? 'inline-block' : 'none';
+    rc.textContent = pendingReviews.length;
+    rl.innerHTML = pendingReviews.length ? '' : '<div class="empty">' + t('reviewNone') + '</div>';
+    pendingReviews.forEach(c => {
+      const div = document.createElement('div');
+      div.className = 'card review';
+      div.innerHTML =
+        '<div class="item-name">' + codeTag(c.tool_code) + escapeHtml(toolName(c)) + '</div>' +
+        '<div class="meta">' + escapeHtml(c.checker ? c.checker.full_name : '?') + ' ' + t('returnedFor') + ' ' +
+          escapeHtml(c.owner ? c.owner.full_name : '?') + ' — ' + fmtDateTime(c.in_at) + '</div>' +
+        '<div class="note">' + t('reasonLbl') + ' ' + escapeHtml(c.return_reason) + '</div>' +
+        (c.condition_note ? '<div class="meta">' + escapeHtml(c.condition_note) + '</div>' : '');
+      if(c.photo_in_path){
+        const pb = document.createElement('button');
+        pb.type = 'button'; pb.className = 'photo-link'; pb.textContent = '📷 ' + t('photoIn');
+        pb.onclick = () => viewPhoto(c.photo_in_path);
+        div.appendChild(pb);
+      }
+      const b = document.createElement('button');
+      b.className = 'tap-btn';
+      b.textContent = t('markReviewed');
+      b.onclick = () => markReviewed(c);
+      div.appendChild(b);
+      rl.appendChild(div);
+    });
+    $('btnPhotoReview').textContent = t('photoReviewBtn') + (photoReviewCount ? ' (' + photoReviewCount + ')' : '');
+  }
 
   // Recently checked in
   const recEl = $('recentList');
@@ -760,6 +1040,7 @@ function setPhotoBtn(kind){
 
 function resetPhoto(kind){
   photos[kind] = null;
+  photoLive[kind] = false;
   if(previewUrls[kind]){ URL.revokeObjectURL(previewUrls[kind]); previewUrls[kind] = null; }
   const input = $(kind === 'out' ? 'outPhoto' : 'inPhoto');
   input.value = '';
@@ -769,28 +1050,115 @@ function resetPhoto(kind){
   setPhotoBtn(kind);
 }
 
-// Shrink big phone photos to a sensible size. If the phone gives a format the browser
-// can't draw, the original file is uploaded instead.
-function shrinkPhoto(file){
+/* Built-in camera. The photo has to be taken right now: there is no gallery button.
+   If the phone won't open the camera (permission refused, very old phone), the person can
+   upload a photo instead, but it is saved in an "upload" folder and flagged for admin review. */
+let camKind = null;
+let camStream = null;
+
+function photoToolCode(kind){
+  if(kind === 'out') return selectedTool ? selectedTool.tool_code : null;
+  return activeCheckin ? activeCheckin.tool_code : null;
+}
+
+async function openCamera(kind){
+  if(!photoToolCode(kind)){ toast(t('pickToolFirst')); return; }
+  camKind = kind;
+  $('camUpload').setAttribute('for', kind === 'out' ? 'outPhoto' : 'inPhoto');
+  $('camFallback').classList.add('hidden');
+  $('camVideo').classList.remove('hidden');
+  $('camHint').classList.remove('hidden');
+  $('camShoot').disabled = true;
+  $('overlayCam').classList.add('show');
+  try{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no_camera_api');
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    const v = $('camVideo');
+    v.srcObject = camStream;
+    await v.play().catch(() => {});
+    $('camShoot').disabled = false;
+  }catch(e){
+    console.error(e);
+    stopCamera();
+    $('camVideo').classList.add('hidden');
+    $('camHint').classList.add('hidden');
+    $('camFallback').classList.remove('hidden');
+  }
+}
+
+function stopCamera(){
+  if(camStream){ camStream.getTracks().forEach(tr => tr.stop()); camStream = null; }
+  $('camVideo').srcObject = null;
+}
+
+function closeCamera(){
+  stopCamera();
+  $('overlayCam').classList.remove('show');
+}
+
+// Writes tool code, OUT/IN, person, date-time and LIVE/UPLOADED onto the picture itself.
+function drawStamp(ctx, w, h, kind, live){
+  const code = photoToolCode(kind) || '';
+  const when = new Date().toLocaleString('sv-SE', { timeZone:TZ }).slice(0, 16);
+  const line1 = code + '  ·  ' + (kind === 'out' ? 'OUT' : 'IN');
+  const line2 = (profile ? profile.full_name : '') + '  ·  ' + when + '  ·  ' + (live ? 'LIVE' : 'UPLOADED');
+  let size = Math.max(14, Math.round(Math.min(w, h) * 0.045));
+  ctx.font = 'bold ' + size + 'px Arial, sans-serif';
+  const widest = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width);
+  if(widest > w * 0.92){ size = Math.max(10, Math.floor(size * (w * 0.92) / widest)); ctx.font = 'bold ' + size + 'px Arial, sans-serif'; }
+  const pad = Math.round(size * 0.5);
+  const barH = size * 2 + pad * 3;
+  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+  ctx.fillRect(0, h - barH, w, barH);
+  ctx.fillStyle = live ? '#FFFFFF' : '#FFB347';
+  ctx.textBaseline = 'top';
+  ctx.fillText(line1, pad, h - barH + pad);
+  ctx.fillText(line2, pad, h - barH + pad * 2 + size);
+}
+
+function canvasToBlob(cv){
+  return new Promise(resolve => cv.toBlob(b => resolve(b), 'image/jpeg', 0.8));
+}
+
+async function setPhoto(kind, blob, live){
+  resetPhoto(kind);
+  photos[kind] = blob;
+  photoLive[kind] = live;
+  previewUrls[kind] = URL.createObjectURL(blob);
+  const img = $(kind === 'out' ? 'outPreview' : 'inPreview');
+  img.src = previewUrls[kind];
+  img.classList.remove('hidden');
+  setPhotoBtn(kind);
+  if(kind === 'out') updateOutBtn();
+}
+
+async function shootPhoto(){
+  const v = $('camVideo');
+  if(!camStream || !v.videoWidth){ return; }
+  const scale = Math.min(1, PHOTO_MAX_PX / Math.max(v.videoWidth, v.videoHeight));
+  const w = Math.round(v.videoWidth * scale), h = Math.round(v.videoHeight * scale);
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(v, 0, 0, w, h);
+  drawStamp(ctx, w, h, camKind, true);
+  const blob = await canvasToBlob(cv);
+  const kind = camKind;
+  closeCamera();
+  if(blob) await setPhoto(kind, blob, true);
+}
+
+// Fallback upload: shrink it and stamp it as UPLOADED. If the phone gives a format the
+// browser can't draw, the original file is used (still saved in the "upload" folder).
+function loadImage(file){
   return new Promise(resolve => {
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => {
-      try{
-        const scale = Math.min(1, PHOTO_MAX_PX / Math.max(img.naturalWidth, img.naturalHeight));
-        const w = Math.max(1, Math.round(img.naturalWidth * scale));
-        const h = Math.max(1, Math.round(img.naturalHeight * scale));
-        const cv = document.createElement('canvas');
-        cv.width = w; cv.height = h;
-        cv.getContext('2d').drawImage(img, 0, 0, w, h);
-        URL.revokeObjectURL(url);
-        cv.toBlob(b => resolve(b || file), 'image/jpeg', 0.75);
-      }catch(e){
-        URL.revokeObjectURL(url);
-        resolve(file);
-      }
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
     img.src = url;
   });
 }
@@ -798,16 +1166,24 @@ function shrinkPhoto(file){
 async function photoPicked(kind){
   const input = $(kind === 'out' ? 'outPhoto' : 'inPhoto');
   const file = input.files && input.files[0];
+  closeCamera();
   if(!file) return;
-  const blob = await shrinkPhoto(file);
-  resetPhoto(kind);
-  photos[kind] = blob;
-  previewUrls[kind] = URL.createObjectURL(blob);
-  const img = $(kind === 'out' ? 'outPreview' : 'inPreview');
-  img.src = previewUrls[kind];
-  img.classList.remove('hidden');
-  setPhotoBtn(kind);
-  if(kind === 'out') updateOutBtn();
+  let blob = file;
+  const img = await loadImage(file);
+  if(img){
+    try{
+      const scale = Math.min(1, PHOTO_MAX_PX / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      drawStamp(ctx, w, h, kind, false);
+      blob = (await canvasToBlob(cv)) || file;
+    }catch(e){ console.error(e); }
+  }
+  await setPhoto(kind, blob, false);
 }
 
 async function uploadPhoto(kind, toolCode){
@@ -817,11 +1193,14 @@ async function uploadPhoto(kind, toolCode){
   const ext = type === 'image/png' ? 'png' : (type === 'image/heic' ? 'heic' : (type === 'image/webp' ? 'webp' : 'jpg'));
   const safeCode = String(toolCode).replace(/[^A-Za-z0-9_-]/g, '_');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const path = me.id + '/' + kind + '/' + stamp + '-' + safeCode + '.' + ext;
+  // <user id>/<out|in>/<live|upload>/<time>-<code>.jpg  — "upload" means it wasn't taken live
+  const path = me.id + '/' + kind + '/' + (photoLive[kind] ? 'live' : 'upload') + '/' + stamp + '-' + safeCode + '.' + ext;
   const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: type, upsert: false });
   if(error){ console.error(error); return null; }
   return path;
 }
+
+function isUploadedPhoto(path){ return !!path && path.indexOf('/upload/') !== -1; }
 
 // Opens a stored photo in a new tab using a link that expires after 10 minutes.
 async function viewPhoto(path){
@@ -859,6 +1238,9 @@ function closeAll(){
   $('overlayIn').classList.remove('show');
   $('overlayLog').classList.remove('show');
   $('overlayFix').classList.remove('show');
+  $('overlayDue').classList.remove('show');
+  $('overlayReview').classList.remove('show');
+  closeCamera();
 }
 
 function renderPicks(){
@@ -902,6 +1284,7 @@ function chooseTool(x){
   c.classList.remove('hidden');
   c.onclick = () => {
     selectedTool = null;
+    resetPhoto('out');
     c.classList.add('hidden');
     $('outSearch').classList.remove('hidden');
     $('outSearch').value = '';
@@ -952,31 +1335,70 @@ async function submitCheckout(){
 let activeCheckin = null;
 let selectedCondition = null;
 
+function checkinPick(c, forOther){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'pick';
+  b.innerHTML = codeTag(c.tool_code) + escapeHtml(toolName(c)) +
+    '<div class="sub">' + t('outTo') + ' ' + escapeHtml(c.owner ? c.owner.full_name : '') +
+    ' — ' + t('since') + ' ' + fmtDate(c.out_at) + '</div>';
+  b.onclick = () => startCheckin(c, forOther);
+  return b;
+}
+
+// Everyone returns their own tools. Returning someone else's tool is a separate,
+// clearly-labelled path that needs a reason and is reviewed by the admin.
 function openCheckin(){
-  // Crew return only their own tools; admins can return anything (e.g. a tool left at the shop).
-  const isAdmin = profile && profile.role === 'admin';
-  const mine = isAdmin ? outs : outs.filter(c => me && c.user_id === me.id);
-  if(!mine.length){ toast(isAdmin ? t('nothingToReturn') : t('nothingMine')); return; }
+  if(!outs.length){ toast(t('nothingToReturn')); return; }
+  const mine = outs.filter(c => me && c.user_id === me.id);
+  const others = outs.filter(c => !(me && c.user_id === me.id));
   const list = $('pickerList');
   list.innerHTML = '';
-  mine.forEach(c => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'pick';
-    b.innerHTML = codeTag(c.tool_code) + escapeHtml(c.tools ? c.tools.name_en : '') +
-      '<div class="sub">' + t('outTo') + ' ' + escapeHtml(c.owner ? c.owner.full_name : '') +
-      ' — ' + t('since') + ' ' + fmtDate(c.out_at) + '</div>';
-    b.onclick = () => startCheckin(c);
-    list.appendChild(b);
-  });
+  $('pickTitle').textContent = t('checkInTitle');
+  if(mine.length){ mine.forEach(c => list.appendChild(checkinPick(c, false))); }
+  else { list.innerHTML = '<div class="empty">' + t('noneMine') + '</div>'; }
+  $('btnOthers').classList.toggle('hidden', !others.length);
   $('overlayPicker').classList.add('show');
 }
 
-function startCheckin(c){
+function showOthersToReturn(){
+  const others = outs.filter(c => !(me && c.user_id === me.id));
+  const list = $('pickerList');
+  list.innerHTML = '';
+  $('pickTitle').textContent = t('othersTitle');
+  if(!others.length){ list.innerHTML = '<div class="empty">' + t('noOthers') + '</div>'; }
+  others.forEach(c => list.appendChild(checkinPick(c, true)));
+  $('btnOthers').classList.add('hidden');
+}
+
+let returningForOther = false;
+let selectedReason = '';
+
+function renderReasonChips(){
+  const box = $('reasonChips');
+  if(!box) return;
+  box.innerHTML = '';
+  t('reasons').forEach(r => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (selectedReason === r ? ' sel' : '');
+    b.textContent = r;
+    b.onclick = () => { selectedReason = r; $('inReason').value = r; renderReasonChips(); };
+    box.appendChild(b);
+  });
+}
+
+function startCheckin(c, forOther){
   activeCheckin = c;
+  returningForOther = !!forOther;
+  selectedReason = '';
   selectedCondition = null;
   $('overlayPicker').classList.remove('show');
-  $('inTitle').textContent = t('checkInFor') + ' ' + c.tool_code + ' ' + (c.tools ? c.tools.name_en : '');
+  $('inTitle').textContent = t('checkInFor') + ' ' + c.tool_code + ' ' + toolName(c);
+  $('otherWrap').classList.toggle('hidden', !returningForOther);
+  $('otherInfo').textContent = t('otherInfo').replace('{name}', c.owner ? c.owner.full_name : '?');
+  $('inReason').value = '';
+  renderReasonChips();
   $('inNote').value = '';
   $('noteWrap').classList.add('hidden');
   ['condGood','condIssue','condBad'].forEach(id =>
@@ -1001,6 +1423,8 @@ async function submitCheckin(){
   if(!selectedCondition){ toast(t('pickCondition')); return; }
   const note = $('inNote').value.trim();
   if(selectedCondition !== 'good' && !note){ toast(t('needNote')); return; }
+  const reason = $('inReason').value.trim();
+  if(returningForOther && !reason){ toast(t('needReason')); return; }
   if(!photos.in){ toast(t('needPhoto')); return; }
 
   const btn = $('btnInSubmit');
@@ -1019,21 +1443,25 @@ async function submitCheckin(){
     p_tool_code: activeCheckin.tool_code,
     p_condition: selectedCondition,
     p_photo_path: photoPath,
-    p_note: note
+    p_note: note,
+    p_on_behalf_reason: returningForOther ? reason : null
   });
   btn.textContent = t('confirmIn');
 
   if(error){
     console.error(error);
     const m = error.message || '';
-    toast(m.includes('not_checked_out') ? t('errNotOut') : (m.includes('photo_required') ? t('needPhoto') : t('errGeneric')));
+    toast(m.includes('not_checked_out') ? t('errNotOut') :
+          m.includes('not_yours') ? t('errNotYours') :
+          m.includes('photo_required') ? t('needPhoto') : t('errGeneric'));
     await loadAll();
     btn.disabled = false;
     return;
   }
   resetPhoto('in');
-  const name = activeCheckin.tool_code + ' ' + (activeCheckin.tools ? activeCheckin.tools.name_en : '');
+  const name = activeCheckin.tool_code + ' ' + toolName(activeCheckin);
   activeCheckin = null;
+  returningForOther = false;
   closeAll();
   toast(t('doneIn') + ' ' + name);
   await loadAll();
@@ -1044,6 +1472,7 @@ const LOG_PAGE = 50;
 let logLoaded = 0;
 
 const LOG_SELECT = 'id,tool_code,out_at,in_at,cancelled_at,condition,condition_note,notes_out,photo_out_path,photo_in_path,' +
+  'expected_return_date,returned_for_other,return_reason,review_status,photo_review,photo_review_note,' +
   'tools(name_en,category),' +
   'owner:profiles!checkouts_user_id_fkey(full_name),' +
   'checker:profiles!checkouts_checked_in_by_fkey(full_name)';
@@ -1071,6 +1500,9 @@ function logRow(c){
         (c.in_at ? ' → ' + fmtDateTime(c.in_at) : '') + '</div>' +
       (c.notes_out ? '<div class="l-meta">' + escapeHtml(c.notes_out) + '</div>' : '') +
       (c.condition_note ? '<div class="l-meta"><em>' + escapeHtml(c.condition_note) + '</em></div>' : '') +
+      (c.returned_for_other ? '<div class="photo-flag">' + escapeHtml(t('flagOther') + ' (' + (c.checker ? c.checker.full_name : '?') + '): ' + (c.return_reason || '')) + '</div>' : '') +
+      (isUploadedPhoto(c.photo_out_path) || isUploadedPhoto(c.photo_in_path) ? '<div class="photo-flag">' + t('flagUpload') + '</div>' : '') +
+      (c.photo_review === 'problem' ? '<div class="photo-flag" style="color:var(--bad)">' + escapeHtml(t('photoProblem') + ': ' + (c.photo_review_note || '')) + '</div>' : '') +
     '</div>' +
     '<span class="pill ' + cls + '">' + status + '</span>';
   // Photo links (checkouts made after photos were turned on)
@@ -1142,7 +1574,9 @@ async function exportCSV(){
     }
 
     const head = ['Tool Code','Tool Name','Category','Checked Out By','Date Out (LA time)',
-                  'Date In (LA time)','Checked In By','Condition','Condition Note','Notes When Out'];
+                  'Date In (LA time)','Checked In By','Condition','Condition Note','Notes When Out',
+                  'Expected Return','Returned For Someone Else','Reason','Hand-off Review','Photo Review','Photo Review Note',
+                  'Photo Out Taken Live','Photo In Taken Live'];
     const lines = [head.map(csvCell).join(',')];
     all.forEach(c => {
       lines.push([
@@ -1155,7 +1589,15 @@ async function exportCSV(){
         c.checker ? c.checker.full_name : '',
         c.cancelled_at ? 'CANCELLED' : (c.in_at ? c.condition : 'OUT'),
         c.condition_note,
-        c.notes_out
+        c.notes_out,
+        c.expected_return_date || '',
+        c.returned_for_other ? 'YES' : '',
+        c.return_reason || '',
+        c.review_status || '',
+        c.photo_review || '',
+        c.photo_review_note || '',
+        c.photo_out_path ? (isUploadedPhoto(c.photo_out_path) ? 'NO' : 'YES') : '',
+        c.photo_in_path ? (isUploadedPhoto(c.photo_in_path) ? 'NO' : 'YES') : ''
       ].map(csvCell).join(','));
     });
 
@@ -1195,6 +1637,146 @@ async function extendCheckout(id){
   if(error){ console.error(error); toast(t('errGeneric')); return; }
   toast(t('extended'));
   await loadAll();
+}
+
+/* ---------- CHANGE RETURN DATE ---------- */
+let dueTarget = null;
+function openDueDate(c){
+  dueTarget = c;
+  const today = laToday();
+  $('dueTitle').textContent = t('dueTitle') + ' ' + c.tool_code + ' ' + toolName(c);
+  const inp = $('dueInput');
+  inp.min = today;
+  inp.max = addDays(today, 90);
+  inp.value = c.expected_return_date && c.expected_return_date >= today ? c.expected_return_date : addDays(today, 1);
+  $('btnDueSave').disabled = false;
+  $('overlayDue').classList.add('show');
+}
+async function saveDueDate(){
+  if(!dueTarget) return;
+  const v = $('dueInput').value;
+  const today = laToday();
+  if(!v || v < today || v > addDays(today, 90)){ toast(t('errBadDate')); return; }
+  $('btnDueSave').disabled = true;
+  const { error } = await sb.rpc('set_expected_return', { p_checkout_id: dueTarget.id, p_date: v });
+  $('btnDueSave').disabled = false;
+  if(error){
+    console.error(error);
+    const m = error.message || '';
+    toast(m.includes('bad_return_date') ? t('errBadDate') : (m.includes('not_yours') ? t('errNotYours') : t('errGeneric')));
+    return;
+  }
+  dueTarget = null;
+  closeAll();
+  toast(t('dueSaved'));
+  await loadAll();
+}
+
+/* ---------- ADMIN: REVIEW RETURNS MADE FOR SOMEONE ELSE ---------- */
+async function markReviewed(c){
+  const { error } = await sb.rpc('mark_return_reviewed', { p_checkout_id: c.id, p_note: '' });
+  if(error){ console.error(error); toast(t('errGeneric')); await loadAll(); return; }
+  toast(t('reviewedDone'));
+  await loadAll();
+}
+
+/* ---------- ADMIN: PHOTO REVIEW ---------- */
+// Returned checkouts whose photos nobody has looked at yet. Uploaded (not live) photos and
+// returns made for someone else are shown first.
+async function openPhotoReview(){
+  $('prList').innerHTML = '<div class="empty">…</div>';
+  $('overlayReview').classList.add('show');
+  const { data, error } = await sb.from('checkouts')
+    .select('id,tool_code,out_at,in_at,condition,condition_note,photo_out_path,photo_in_path,returned_for_other,return_reason,' +
+            'tools(name_en),owner:profiles!checkouts_user_id_fkey(full_name),checker:profiles!checkouts_checked_in_by_fkey(full_name)')
+    .not('in_at', 'is', null).is('cancelled_at', null).is('photo_review', null)
+    .not('photo_out_path', 'is', null)
+    .order('in_at', { ascending:false })
+    .limit(40);
+  if(error){ console.error(error); $('prList').innerHTML = ''; toast(t('loadErr')); return; }
+  const rows = (data || []).map(c => ({ c, flagged: isUploadedPhoto(c.photo_out_path) || isUploadedPhoto(c.photo_in_path) || c.returned_for_other }));
+  rows.sort((a, b) => (b.flagged - a.flagged));
+  const el = $('prList');
+  el.innerHTML = rows.length ? '' : '<div class="empty">' + t('prNone') + '</div>';
+  if(!rows.length) return;
+
+  // One request for all the temporary photo links
+  const paths = [];
+  rows.forEach(r => { if(r.c.photo_out_path) paths.push(r.c.photo_out_path); if(r.c.photo_in_path) paths.push(r.c.photo_in_path); });
+  const urls = {};
+  const signed = await sb.storage.from(PHOTO_BUCKET).createSignedUrls(paths, 900);
+  if(signed.error) console.error(signed.error);
+  (signed.data || []).forEach(x => { if(x && x.signedUrl) urls[x.path] = x.signedUrl; });
+
+  rows.forEach(({ c }) => el.appendChild(photoReviewCard(c, urls)));
+}
+
+function photoReviewCard(c, urls){
+  const div = document.createElement('div');
+  div.className = 'card';
+  const flags = [];
+  if(isUploadedPhoto(c.photo_out_path) || isUploadedPhoto(c.photo_in_path)) flags.push(t('flagUpload'));
+  if(c.returned_for_other) flags.push(t('flagOther') + (c.return_reason ? ': ' + c.return_reason : ''));
+  const condText = c.condition === 'good' ? t('good') : (c.condition === 'broken' ? t('broken') : t('hasIssue'));
+  div.innerHTML =
+    '<div class="item-name">' + codeTag(c.tool_code) + escapeHtml(toolName(c)) + '</div>' +
+    '<div class="meta">' + escapeHtml(c.owner ? c.owner.full_name : '') + ' — ' + fmtDateTime(c.out_at) + ' → ' + fmtDateTime(c.in_at) +
+      (c.checker && c.owner && c.checker.full_name !== c.owner.full_name ? ' (' + t('returnedBy') + ' ' + escapeHtml(c.checker.full_name) + ')' : '') +
+      ' — ' + condText + '</div>' +
+    (c.condition_note ? '<div class="meta"><em>' + escapeHtml(c.condition_note) + '</em></div>' : '') +
+    flags.map(f => '<div class="photo-flag">' + escapeHtml(f) + '</div>').join('');
+  const th = document.createElement('div');
+  th.className = 'thumbs';
+  [['photo_out_path', 'outLbl'], ['photo_in_path', 'inLbl']].forEach(([col, lbl]) => {
+    const box = document.createElement('div');
+    box.className = 'thumb';
+    const img = document.createElement('img');
+    img.alt = t(lbl);
+    if(c[col] && urls[c[col]]){ img.src = urls[c[col]]; img.onclick = () => viewPhoto(c[col]); }
+    const cap = document.createElement('div');
+    cap.className = 'cap';
+    cap.textContent = t(lbl);
+    box.appendChild(img); box.appendChild(cap);
+    th.appendChild(box);
+  });
+  div.appendChild(th);
+
+  const actions = document.createElement('div');
+  actions.className = 'review-actions';
+  const ok = document.createElement('button');
+  ok.className = 'btn-ok'; ok.textContent = t('looksGood');
+  const bad = document.createElement('button');
+  bad.className = 'btn-problem'; bad.textContent = t('problem');
+  actions.appendChild(ok); actions.appendChild(bad);
+  div.appendChild(actions);
+
+  const probWrap = document.createElement('div');
+  probWrap.className = 'hidden';
+  probWrap.innerHTML = '<label>' + t('problemNote') + '</label>';
+  const ta = document.createElement('textarea');
+  const save = document.createElement('button');
+  save.className = 'btn-problem'; save.style.width = '100%'; save.style.marginTop = '8px';
+  save.textContent = t('saveProblem');
+  probWrap.appendChild(ta); probWrap.appendChild(save);
+  div.appendChild(probWrap);
+
+  ok.onclick = () => savePhotoReview(c, 'ok', '', div);
+  bad.onclick = () => { probWrap.classList.remove('hidden'); ta.focus(); };
+  save.onclick = () => {
+    if(!ta.value.trim()){ toast(t('needNote')); return; }
+    savePhotoReview(c, 'problem', ta.value.trim(), div);
+  };
+  return div;
+}
+
+async function savePhotoReview(c, status, note, cardEl){
+  const { error } = await sb.rpc('set_photo_review', { p_checkout_id: c.id, p_status: status, p_note: note });
+  if(error){ console.error(error); toast(t('errGeneric')); return; }
+  cardEl.remove();
+  photoReviewCount = Math.max(0, photoReviewCount - 1);
+  if(!$('prList').children.length){ $('prList').innerHTML = '<div class="empty">' + t('prNone') + '</div>'; }
+  toast(t('reviewSaved'));
+  render();
 }
 
 /* ---------- FIX FORM (ADMIN) ---------- */

@@ -166,6 +166,15 @@ textarea{min-height:70px; resize:vertical;}
 .login .btn-submit{width:100%; margin-top:18px; background:var(--orange); font-size:18px; padding:16px;}
 .err{color:var(--bad); margin-top:12px; font-size:14px; display:none;}
 .hidden{display:none !important;}
+/* Photo step (checkout + check-in) */
+label.photo-btn{
+  display:block; text-align:center; margin:8px 0 0; padding:16px 10px; border:2px dashed var(--orange);
+  border-radius:10px; color:var(--orange); font-size:16px; font-weight:bold; background:transparent; cursor:pointer;
+}
+label.photo-btn.done{border-style:solid; border-color:var(--good); color:var(--good); background:var(--good-bg);}
+.photo-preview{display:block; width:100%; max-height:220px; object-fit:cover; border-radius:10px; margin-top:8px; border:1px solid var(--border);}
+.photo-link{background:none; border:none; padding:0; margin-top:4px; color:var(--orange); font-size:12px; font-weight:bold; text-decoration:underline;}
+.photo-link + .photo-link{margin-left:12px;}
 </style>
 </head>
 <body>
@@ -228,6 +237,11 @@ textarea{min-height:70px; resize:vertical;}
     <input type="text" id="outSearch" autocomplete="off" oninput="renderPicks()">
     <div id="picks"></div>
     <div id="chosen" class="chosen hidden"></div>
+
+    <label id="lblPhotoOut"></label>
+    <input type="file" id="outPhoto" class="hidden" accept="image/*" capture="environment" onchange="photoPicked('out')">
+    <label for="outPhoto" class="photo-btn" id="btnPhotoOut"></label>
+    <img id="outPreview" class="photo-preview hidden" alt="">
 
     <label id="lblNotes"></label>
     <textarea id="outNotes"></textarea>
@@ -295,6 +309,10 @@ textarea{min-height:70px; resize:vertical;}
       <label id="lblWrong"></label>
       <textarea id="inNote"></textarea>
     </div>
+    <label id="lblPhotoIn"></label>
+    <input type="file" id="inPhoto" class="hidden" accept="image/*" capture="environment" onchange="photoPicked('in')">
+    <label for="inPhoto" class="photo-btn" id="btnPhotoIn"></label>
+    <img id="inPreview" class="photo-preview hidden" alt="">
     <div class="sheet-actions">
       <button type="button" class="btn-cancel" id="btnInCancel" onclick="closeAll()"></button>
       <button type="button" class="btn-submit" id="btnInSubmit" onclick="submitCheckin()"></button>
@@ -346,7 +364,12 @@ const T = {
     fixTitle:"Marcar arreglada:", lblWork:"¿Qué se hizo?", lblCost:"Costo ($)", lblApproved:"Aprobado por",
     badCost:"Costo inválido.",
     errNotAvailable:"Esa herramienta ya no está disponible.", errGeneric:"No se pudo guardar. Intente de nuevo.",
-    loadErr:"No se pudo cargar. Intente de nuevo."
+    loadErr:"No se pudo cargar. Intente de nuevo.",
+    photo:"Foto de la herramienta (obligatoria)", takePhoto:"📷 Tomar foto", retakePhoto:"✓ Foto lista — tocar para tomar otra",
+    needPhoto:"Tome una foto de la herramienta primero.", uploading:"Subiendo foto…",
+    photoErr:"No se pudo subir la foto. Revise la señal e intente de nuevo.",
+    photoOut:"Foto al salir", photoIn:"Foto al regresar",
+    nothingMine:"No tiene herramientas a su nombre."
   },
   en: {
     tagline:"Log what goes out, log what comes back, with condition and date.",
@@ -381,7 +404,12 @@ const T = {
     fixTitle:"Mark fixed:", lblWork:"What was done?", lblCost:"Cost ($)", lblApproved:"Approved by",
     badCost:"Invalid cost.",
     errNotAvailable:"That item is no longer available.", errGeneric:"Couldn't save. Try again.",
-    loadErr:"Couldn't load. Try again."
+    loadErr:"Couldn't load. Try again.",
+    photo:"Photo of the tool (required)", takePhoto:"📷 Take Photo", retakePhoto:"✓ Photo ready — tap to retake",
+    needPhoto:"Take a photo of the tool first.", uploading:"Uploading photo…",
+    photoErr:"Couldn't upload the photo. Check your signal and try again.",
+    photoOut:"Photo out", photoIn:"Photo in",
+    nothingMine:"You don't have any tools checked out."
   }
 };
 
@@ -398,6 +426,10 @@ let cancelTimer = null;
 let repairsByTool = {};
 let fixTarget = null;
 const CANCEL_MS = 3 * 60 * 1000;   // how long someone can undo a checkout (must match the database: 3 minutes)
+const PHOTO_BUCKET = 'tool-photos'; // private Supabase Storage bucket; each person can only upload into their own folder
+const PHOTO_MAX_PX = 1600;          // photos are shrunk to this size before upload (saves jobsite data)
+let photos = { out: null, in: null };          // the photo waiting to be uploaded
+let previewUrls = { out: null, in: null };
 
 function t(k){ return T[lang][k]; }
 function $(id){ return document.getElementById(id); }
@@ -461,6 +493,10 @@ function applyLang(){
   $('lblApproved').textContent = t('lblApproved');
   $('btnFixCancel').textContent = t('cancel');
   $('btnFixSubmit').textContent = t('markFixed');
+  $('lblPhotoOut').textContent = t('photo');
+  $('lblPhotoIn').textContent = t('photo');
+  setPhotoBtn('out');
+  setPhotoBtn('in');
   if(profile){ $('btnExport').classList.toggle('hidden', profile.role !== 'admin'); }
   if(profile){
     $('who').textContent = t('hello') + ', ' + profile.full_name + (profile.role === 'admin' ? ' (' + t('admin') + ')' : '');
@@ -540,7 +576,7 @@ async function logout(){
 async function loadAll(){
   const [toolsRes, outsRes, recentRes, repairsRes] = await Promise.all([
     sb.from('tools')
-      .select('tool_code,name_en,category,location,status,needs_attention,attention_note')
+      .select('tool_code,name_en,name_es,category,location,status,needs_attention,attention_note')
       .order('tool_code'),
     sb.from('checkouts')
       .select('id,tool_code,user_id,out_at,due_check_at,notes_out,tools(name_en),owner:profiles!checkouts_user_id_fkey(full_name)')
@@ -712,14 +748,107 @@ function render(){
   }
 }
 
+/* ---------- PHOTOS ---------- */
+// The database refuses a checkout or check-in without a photo, so the app takes one first.
+// Photos go to the private "tool-photos" bucket inside the person's own folder: <user id>/<out|in>/<time>-<code>.jpg
+
+function setPhotoBtn(kind){
+  const btn = $(kind === 'out' ? 'btnPhotoOut' : 'btnPhotoIn');
+  btn.textContent = photos[kind] ? t('retakePhoto') : t('takePhoto');
+  btn.classList.toggle('done', !!photos[kind]);
+}
+
+function resetPhoto(kind){
+  photos[kind] = null;
+  if(previewUrls[kind]){ URL.revokeObjectURL(previewUrls[kind]); previewUrls[kind] = null; }
+  const input = $(kind === 'out' ? 'outPhoto' : 'inPhoto');
+  input.value = '';
+  const img = $(kind === 'out' ? 'outPreview' : 'inPreview');
+  img.removeAttribute('src');
+  img.classList.add('hidden');
+  setPhotoBtn(kind);
+}
+
+// Shrink big phone photos to a sensible size. If the phone gives a format the browser
+// can't draw, the original file is uploaded instead.
+function shrinkPhoto(file){
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try{
+        const scale = Math.min(1, PHOTO_MAX_PX / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        cv.toBlob(b => resolve(b || file), 'image/jpeg', 0.75);
+      }catch(e){
+        URL.revokeObjectURL(url);
+        resolve(file);
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
+async function photoPicked(kind){
+  const input = $(kind === 'out' ? 'outPhoto' : 'inPhoto');
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const blob = await shrinkPhoto(file);
+  resetPhoto(kind);
+  photos[kind] = blob;
+  previewUrls[kind] = URL.createObjectURL(blob);
+  const img = $(kind === 'out' ? 'outPreview' : 'inPreview');
+  img.src = previewUrls[kind];
+  img.classList.remove('hidden');
+  setPhotoBtn(kind);
+  if(kind === 'out') updateOutBtn();
+}
+
+async function uploadPhoto(kind, toolCode){
+  const blob = photos[kind];
+  if(!blob || !me) return null;
+  const type = blob.type || 'image/jpeg';
+  const ext = type === 'image/png' ? 'png' : (type === 'image/heic' ? 'heic' : (type === 'image/webp' ? 'webp' : 'jpg'));
+  const safeCode = String(toolCode).replace(/[^A-Za-z0-9_-]/g, '_');
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const path = me.id + '/' + kind + '/' + stamp + '-' + safeCode + '.' + ext;
+  const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: type, upsert: false });
+  if(error){ console.error(error); return null; }
+  return path;
+}
+
+// Opens a stored photo in a new tab using a link that expires after 10 minutes.
+async function viewPhoto(path){
+  const win = window.open('', '_blank');   // opened right away so phones don't block it
+  const { data, error } = await sb.storage.from(PHOTO_BUCKET).createSignedUrl(path, 600);
+  if(error || !data){
+    console.error(error);
+    if(win) win.close();
+    toast(t('loadErr'));
+    return;
+  }
+  if(win){ win.location = data.signedUrl; } else { window.location.href = data.signedUrl; }
+}
+
 /* ---------- CHECK OUT ---------- */
+function updateOutBtn(){
+  $('btnSubmit').disabled = !(selectedTool && photos.out);
+}
+
 function openCheckout(){
   selectedTool = null;
   $('outSearch').value = '';
   $('outNotes').value = '';
   $('chosen').classList.add('hidden');
   $('outSearch').classList.remove('hidden');
-  $('btnSubmit').disabled = true;
+  resetPhoto('out');
+  updateOutBtn();
   renderPicks();
   $('overlayOut').classList.add('show');
 }
@@ -739,7 +868,8 @@ function renderPicks(){
 
   const matches = tools
     .filter(x => x.status === 'available' &&
-      (x.name_en.toLowerCase().includes(q) || x.tool_code.toLowerCase().includes(q)))
+      (x.name_en.toLowerCase().includes(q) || x.tool_code.toLowerCase().includes(q) ||
+       (x.name_es || '').toLowerCase().includes(q)))
     .slice(0, 8);
 
   if(!matches.length){
@@ -752,6 +882,7 @@ function renderPicks(){
     b.type = 'button';
     b.className = 'pick';
     b.innerHTML = codeTag(x.tool_code) + escapeHtml(x.name_en) +
+      (x.name_es ? '<div class="sub">' + escapeHtml(x.name_es) + '</div>' : '') +
       '<div class="sub">' + escapeHtml([x.category, x.location].filter(Boolean).join(' — ')) + '</div>';
     b.insertAdjacentHTML('beforeend', warnHtml(x));
     b.onclick = () => chooseTool(x);
@@ -774,29 +905,43 @@ function chooseTool(x){
     c.classList.add('hidden');
     $('outSearch').classList.remove('hidden');
     $('outSearch').value = '';
-    $('btnSubmit').disabled = true;
+    updateOutBtn();
     $('outSearch').focus();
   };
-  $('btnSubmit').disabled = false;
+  updateOutBtn();
 }
 
 async function submitCheckout(){
   if(!selectedTool) return;
+  if(!photos.out){ toast(t('needPhoto')); return; }
   const btn = $('btnSubmit');
   btn.disabled = true;
+  btn.textContent = t('uploading');
 
-  const { error } = await sb.rpc('check_out_tool', {
-    p_tool_code: selectedTool.tool_code,
-    p_notes: $('outNotes').value.trim()
-  });
-
-  if(error){
-    console.error(error);
-    toast((error.message || '').includes('tool_not_available') ? t('errNotAvailable') : t('errGeneric'));
-    await loadAll();
+  const photoPath = await uploadPhoto('out', selectedTool.tool_code);
+  if(!photoPath){
+    toast(t('photoErr'));
+    btn.textContent = t('confirmOut');
     btn.disabled = false;
     return;
   }
+
+  const { error } = await sb.rpc('check_out_tool', {
+    p_tool_code: selectedTool.tool_code,
+    p_photo_path: photoPath,
+    p_notes: $('outNotes').value.trim()
+  });
+  btn.textContent = t('confirmOut');
+
+  if(error){
+    console.error(error);
+    const m = error.message || '';
+    toast(m.includes('tool_not_available') ? t('errNotAvailable') : (m.includes('photo_required') ? t('needPhoto') : t('errGeneric')));
+    await loadAll();
+    updateOutBtn();
+    return;
+  }
+  resetPhoto('out');
   const name = selectedTool.tool_code + ' ' + selectedTool.name_en;
   closeAll();
   toast(t('done') + ' ' + name);
@@ -808,10 +953,13 @@ let activeCheckin = null;
 let selectedCondition = null;
 
 function openCheckin(){
-  if(!outs.length){ toast(t('nothingToReturn')); return; }
+  // Crew return only their own tools; admins can return anything (e.g. a tool left at the shop).
+  const isAdmin = profile && profile.role === 'admin';
+  const mine = isAdmin ? outs : outs.filter(c => me && c.user_id === me.id);
+  if(!mine.length){ toast(isAdmin ? t('nothingToReturn') : t('nothingMine')); return; }
   const list = $('pickerList');
   list.innerHTML = '';
-  outs.forEach(c => {
+  mine.forEach(c => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'pick';
@@ -833,6 +981,7 @@ function startCheckin(c){
   $('noteWrap').classList.add('hidden');
   ['condGood','condIssue','condBad'].forEach(id =>
     $(id).classList.remove('sel-good','sel-issue','sel-bad'));
+  resetPhoto('in');
   $('btnInSubmit').disabled = false;
   $('overlayIn').classList.add('show');
 }
@@ -852,23 +1001,37 @@ async function submitCheckin(){
   if(!selectedCondition){ toast(t('pickCondition')); return; }
   const note = $('inNote').value.trim();
   if(selectedCondition !== 'good' && !note){ toast(t('needNote')); return; }
+  if(!photos.in){ toast(t('needPhoto')); return; }
 
   const btn = $('btnInSubmit');
   btn.disabled = true;
+  btn.textContent = t('uploading');
+
+  const photoPath = await uploadPhoto('in', activeCheckin.tool_code);
+  if(!photoPath){
+    toast(t('photoErr'));
+    btn.textContent = t('confirmIn');
+    btn.disabled = false;
+    return;
+  }
 
   const { error } = await sb.rpc('check_in_tool', {
     p_tool_code: activeCheckin.tool_code,
     p_condition: selectedCondition,
+    p_photo_path: photoPath,
     p_note: note
   });
+  btn.textContent = t('confirmIn');
 
   if(error){
     console.error(error);
-    toast((error.message || '').includes('not_checked_out') ? t('errNotOut') : t('errGeneric'));
+    const m = error.message || '';
+    toast(m.includes('not_checked_out') ? t('errNotOut') : (m.includes('photo_required') ? t('needPhoto') : t('errGeneric')));
     await loadAll();
     btn.disabled = false;
     return;
   }
+  resetPhoto('in');
   const name = activeCheckin.tool_code + ' ' + (activeCheckin.tools ? activeCheckin.tools.name_en : '');
   activeCheckin = null;
   closeAll();
@@ -880,7 +1043,7 @@ async function submitCheckin(){
 const LOG_PAGE = 50;
 let logLoaded = 0;
 
-const LOG_SELECT = 'id,tool_code,out_at,in_at,cancelled_at,condition,condition_note,notes_out,' +
+const LOG_SELECT = 'id,tool_code,out_at,in_at,cancelled_at,condition,condition_note,notes_out,photo_out_path,photo_in_path,' +
   'tools(name_en,category),' +
   'owner:profiles!checkouts_user_id_fkey(full_name),' +
   'checker:profiles!checkouts_checked_in_by_fkey(full_name)';
@@ -910,6 +1073,20 @@ function logRow(c){
       (c.condition_note ? '<div class="l-meta"><em>' + escapeHtml(c.condition_note) + '</em></div>' : '') +
     '</div>' +
     '<span class="pill ' + cls + '">' + status + '</span>';
+  // Photo links (checkouts made after photos were turned on)
+  if(c.photo_out_path || c.photo_in_path){
+    const wrap = document.createElement('div');
+    [['photo_out_path','photoOut'], ['photo_in_path','photoIn']].forEach(([col, key]) => {
+      if(!c[col]) return;
+      const pb = document.createElement('button');
+      pb.type = 'button';
+      pb.className = 'photo-link';
+      pb.textContent = '📷 ' + t(key);
+      pb.onclick = () => viewPhoto(c[col]);
+      wrap.appendChild(pb);
+    });
+    div.firstChild.appendChild(wrap);
+  }
   return div;
 }
 

@@ -224,6 +224,10 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
 .pill-shop{background:var(--issue-bg); color:var(--issue);}
 .pill-back{background:var(--bg); color:var(--text); border:1px solid var(--issue);}
 .pill-fixed{background:var(--good-bg); color:var(--good);}
+.vf-actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;}
+.vf-actions button{padding:12px 6px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-weight:bold; font-size:14px;}
+.vf-actions .vf-here{background:var(--good); color:#fff; border-color:var(--good);}
+.pill-lost{background:var(--bad); color:#fff;}
 .admin-btn{width:100%; padding:12px; border-radius:8px; border:1px solid var(--primary); background:var(--card); color:var(--text); font-weight:bold; font-size:14px; margin-top:8px;}
 </style>
 </head>
@@ -274,6 +278,7 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
       <div id="probList"></div>
       <button class="admin-btn" id="btnPhotoReview" onclick="openPhotoReview()"></button>
       <button class="admin-btn" id="btnRepairLog" onclick="openRepairLog()"></button>
+      <button class="admin-btn" id="btnVerify" onclick="openVerify()"></button>
     </div>
 
     <h2 class="section"><span id="hAttn"></span> <span id="attnCount" class="badge" style="display:none;"></span></h2>
@@ -478,6 +483,19 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
   </div>
 </div>
 
+<!-- Admin: tools to verify (idle tools) -->
+<div class="overlay" id="overlayVerify">
+  <div class="sheet">
+    <h3 id="vfTitle"></h3>
+    <div class="hint" id="vfHint"></div>
+    <label class="check-row"><input type="checkbox" id="vfAll" onchange="renderVerify()"> <span id="lblVfAll"></span></label>
+    <div id="vfList"></div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnVfClose" onclick="closeAll()" style="flex:1;"></button>
+    </div>
+  </div>
+</div>
+
 <!-- Admin: photo review -->
 <div class="overlay" id="overlayReview">
   <div class="sheet">
@@ -573,7 +591,16 @@ const T = {
     backDone:"Registrado.", errCheckedOut:"Esa herramienta está prestada. Debe devolverse primero.", errBadDateGen:"Revise la fecha.",
     stOpen:"Reportada", stAtShop:"En el taller", stBack:"De regreso, sin revisar", stFixed:"Arreglada",
     rlReported:"Reportada", rlSent:"Salió", rlBack:"Regresó", rlDays:"días en el taller", rlCost:"Costo", rlWork:"Trabajo",
-    rlNow:"ahora en", atShopSince:"En el taller desde", by:"por"
+    rlNow:"ahora en", atShopSince:"En el taller desde", by:"por",
+    verifyBtn:"🔎 Herramientas por verificar", vfTitle:"Herramientas por verificar",
+    vfHint:"Herramientas que nadie ha sacado ni revisado en {n} días. Confirme qué pasa con cada una.",
+    vfAll:"Mostrar todas las que nunca se han verificado (conteo completo)", vfNone:"Nada por verificar. ✓",
+    vfHere:"✅ Sigue aquí", vfBroken:"🔧 Rota", vfMissing:"❓ Falta", vfOther:"📝 Otro",
+    vfNoteBroken:"¿Qué tiene?", vfNoteMissing:"¿Dónde buscó? ¿Quién la tuvo por última vez?", vfNoteOther:"¿Qué pasa con esta herramienta?",
+    vfSave:"Guardar", vfSaved:"Guardado.", vfIdle:"días sin uso", vfNever:"Nunca se ha sacado",
+    vfLastOut:"Última vez afuera", vfLastCheck:"Última verificación", vfDue:"por verificar",
+    resHere:"sigue aquí", resBroken:"rota", resMissing:"falta", resOther:"otro",
+    lost:"FALTA", foundIt:"✅ Apareció", foundDone:"Marcada como encontrada."
   },
   en: {
     tagline:"Log what goes out, log what comes back, with condition and date.",
@@ -647,7 +674,16 @@ const T = {
     backDone:"Recorded.", errCheckedOut:"That tool is checked out. It must be returned first.", errBadDateGen:"Check the date.",
     stOpen:"Reported", stAtShop:"At the shop", stBack:"Back, not cleared", stFixed:"Fixed",
     rlReported:"Reported", rlSent:"Sent out", rlBack:"Back", rlDays:"days at the shop", rlCost:"Cost", rlWork:"Work",
-    rlNow:"now at", atShopSince:"At the shop since", by:"by"
+    rlNow:"now at", atShopSince:"At the shop since", by:"by",
+    verifyBtn:"🔎 Tools to verify", vfTitle:"Tools to verify",
+    vfHint:"Tools nobody has checked out or checked on in {n} days. Confirm what's going on with each one.",
+    vfAll:"Show every tool never verified (full count)", vfNone:"Nothing to verify. ✓",
+    vfHere:"✅ Still here", vfBroken:"🔧 Broken", vfMissing:"❓ Missing", vfOther:"📝 Other",
+    vfNoteBroken:"What's wrong with it?", vfNoteMissing:"Where did you look? Who had it last?", vfNoteOther:"What's going on with this tool?",
+    vfSave:"Save", vfSaved:"Saved.", vfIdle:"days unused", vfNever:"Never checked out",
+    vfLastOut:"Last out", vfLastCheck:"Last checked", vfDue:"to verify",
+    resHere:"still here", resBroken:"broken", resMissing:"missing", resOther:"other",
+    lost:"MISSING", foundIt:"✅ Found it", foundDone:"Marked as found."
   }
 };
 
@@ -672,7 +708,10 @@ let previewUrls = { out: null, in: null };
 let graceDays = 9;                             // from app_settings: days after the due date before "overdue"
 let pendingReviews = [];                       // admin: tools returned by someone other than the holder
 let photoReviewCount = 0;
-let openProblems = [];                         // admin: photo problems not resolved yet                      // admin: returned checkouts whose photos aren't reviewed yet
+let openProblems = [];
+let idleDays = 60;                             // from app_settings: days unused before a tool is listed to verify
+let verifyCount = 0;                           // admin: tools due for a check
+let verifyIdle = [];                           // admin: idle days per available tool (for the count)                         // admin: photo problems not resolved yet                      // admin: returned checkouts whose photos aren't reviewed yet
 
 function isAdmin(){ return !!(profile && profile.role === 'admin'); }
 function toolName(c){ return c && c.tools ? c.tools.name_en : ''; }
@@ -815,6 +854,9 @@ function applyLang(){
   $('lblBackReady').textContent = t('lblBackReady');
   $('btnBackCancel').textContent = t('cancel');
   $('btnBackSave').textContent = t('save');
+  $('vfTitle').textContent = t('vfTitle');
+  $('lblVfAll').textContent = t('vfAll');
+  $('btnVfClose').textContent = t('close');
   if(profile){ $('btnExport').classList.toggle('hidden', profile.role !== 'admin'); }
   if(profile){
     $('who').textContent = t('hello') + ', ' + profile.full_name + (profile.role === 'admin' ? ' (' + t('admin') + ')' : '');
@@ -893,7 +935,7 @@ async function logout(){
 /* ---------- LOAD DATA ---------- */
 async function loadAll(){
   const admin = isAdmin();
-  const [toolsRes, outsRes, recentRes, repairsRes, settingsRes, reviewRes, photoCountRes, probRes] = await Promise.all([
+  const [toolsRes, outsRes, recentRes, repairsRes, settingsRes, reviewRes, photoCountRes, probRes, verifyRes] = await Promise.all([
     sb.from('tools')
       .select('tool_code,name_en,name_es,category,location,status,needs_attention,attention_note')
       .order('tool_code'),
@@ -924,15 +966,20 @@ async function loadAll(){
       .select('id,tool_code,out_at,in_at,photo_out_path,photo_in_path,photo_review_note,photo_reviewed_at,tools(name_en),' +
               'owner:profiles!checkouts_user_id_fkey(full_name),checker:profiles!checkouts_checked_in_by_fkey(full_name)')
       .eq('photo_review', 'problem').is('photo_problem_resolved_at', null)
-      .order('photo_reviewed_at', { ascending:true }) : Promise.resolve({ data: [] })
+      .order('photo_reviewed_at', { ascending:true }) : Promise.resolve({ data: [] }),
+    admin ? sb.from('tool_usage').select('tool_code,idle_days').eq('status', 'available') : Promise.resolve({ data: [] })
   ]);
 
   // Settings and admin lists are extras: if they fail, the main screen still works.
   (settingsRes.data || []).forEach(r => {
     if(r.key === 'overdue_grace_days'){ const v = parseInt(r.value, 10); if(v >= 0) graceDays = v; }
+    if(r.key === 'idle_days'){ const v = parseInt(r.value, 10); if(v > 0) idleDays = v; }
   });
   pendingReviews = reviewRes.data || [];
   openProblems = probRes.data || [];
+  if(verifyRes.error) console.error(verifyRes.error);
+  verifyIdle = verifyRes.data || [];
+  verifyCount = verifyIdle.filter(r => r.idle_days >= idleDays).length;
   if(probRes.error) console.error(probRes.error);
   photoReviewCount = photoCountRes.count || 0;
   if(reviewRes.error) console.error(reviewRes.error);
@@ -1025,8 +1072,8 @@ function render(){
           '<div class="meta">' + escapeHtml(x.location || '') +
             (rp && rp.reported_at ? ' — ' + t('reportedBy') + ' ' + escapeHtml(rp.reporter ? rp.reporter.full_name : '?') + ', ' + fmtDate(rp.reported_at) : '') +
           '</div>' +
-        '</div><span class="pill ' + (isBroken ? 'pill-bad' : 'pill-issue') + '">' +
-          (isBroken ? t('broken') : t('hasIssue')) + '</span></div>' +
+        '</div><span class="pill ' + (x.status === 'lost' ? 'pill-lost' : (isBroken ? 'pill-bad' : 'pill-issue')) + '">' +
+          (x.status === 'lost' ? t('lost') : (isBroken ? t('broken') : t('hasIssue'))) + '</span></div>' +
         (noteText ? '<div class="note pre">' + escapeHtml(noteText) + '</div>' : '');
       if(rp && rp.status === 'at_shop'){
         div.insertAdjacentHTML('beforeend', '<div class="rl-line">🚚 ' + t('atShopSince') + ' ' + fmtDay(rp.sent_out_on) +
@@ -1035,7 +1082,13 @@ function render(){
         div.insertAdjacentHTML('beforeend', '<div class="rl-line">↩ ' + t('stBack') + ' — ' + fmtDay(rp.back_on) +
           (rp.back_location ? ', ' + t('rlNow') + ' <b>' + escapeHtml(rp.back_location) + '</b>' : '') + '</div>');
       }
-      if(isAdmin()){
+      if(isAdmin() && x.status === 'lost'){
+        const fb = document.createElement('button');
+        fb.className = 'tap-btn';
+        fb.textContent = t('foundIt');
+        fb.onclick = () => saveVerify(x.tool_code, 'here', '', null);
+        div.appendChild(fb);
+      } else if(isAdmin()){
         const row = document.createElement('div');
         row.className = 'btn-row';
         if(rp && rp.status === 'at_shop'){
@@ -1154,6 +1207,7 @@ function render(){
       rl.appendChild(div);
     });
     $('btnPhotoReview').textContent = t('photoReviewBtn') + (photoReviewCount ? ' (' + photoReviewCount + ')' : '');
+    $('btnVerify').textContent = t('verifyBtn') + (verifyCount ? ' (' + verifyCount + ')' : '');
     const pc = $('probCount');
     pc.style.display = openProblems.length ? 'inline-block' : 'none';
     pc.textContent = openProblems.length;
@@ -1400,6 +1454,7 @@ function closeAll(){
   $('overlaySend').classList.remove('show');
   $('overlayBack').classList.remove('show');
   $('overlayRepairs').classList.remove('show');
+  $('overlayVerify').classList.remove('show');
   closeCamera();
 }
 
@@ -2160,6 +2215,109 @@ function repairCard(r){
     div.appendChild(b);
   }
   return div;
+}
+
+/* ---------- ADMIN: TOOLS TO VERIFY ---------- */
+// Tools nobody has checked out or checked on in idleDays. The admin confirms each:
+// still here / broken / missing / other. Every answer is saved (tool_checks) and resets the clock.
+let verifyRows = [];
+let profileNames = {};
+
+async function openVerify(){
+  $('vfHint').textContent = t('vfHint').replace('{n}', idleDays);
+  $('vfList').innerHTML = '<div class="empty">…</div>';
+  $('overlayVerify').classList.add('show');
+  const [usage, people] = await Promise.all([
+    sb.from('tool_usage')
+      .select('tool_code,name_en,location,category,status,last_out_at,last_user_id,times_out_total,last_check_at,last_check_result,last_check_note,idle_days')
+      .eq('status', 'available')
+      .order('idle_days', { ascending:false }),
+    sb.from('profiles').select('id,full_name')
+  ]);
+  if(usage.error){ console.error(usage.error); $('vfList').innerHTML = ''; toast(t('loadErr')); return; }
+  profileNames = {};
+  (people.data || []).forEach(p => { profileNames[p.id] = p.full_name; });
+  verifyRows = usage.data || [];
+  renderVerify();
+}
+
+function renderVerify(){
+  const showAll = $('vfAll').checked;
+  const rows = verifyRows.filter(r => r.idle_days >= idleDays || (showAll && !r.last_check_at));
+  const el = $('vfList');
+  el.innerHTML = rows.length ? '' : '<div class="empty">' + t('vfNone') + '</div>';
+  // Full count: group by location so it can be done shelf by shelf
+  if(showAll) rows.sort((a, b) => (a.location || '').localeCompare(b.location || '') || a.tool_code.localeCompare(b.tool_code));
+  rows.forEach(r => el.appendChild(verifyCard(r)));
+}
+
+function verifyCard(r){
+  const div = document.createElement('div');
+  div.className = 'card';
+  const resText = { here:t('resHere'), broken:t('resBroken'), missing:t('resMissing'), other:t('resOther') };
+  const lastOut = r.last_out_at
+    ? t('vfLastOut') + ': ' + fmtDate(r.last_out_at) + (r.last_user_id && profileNames[r.last_user_id] ? ' — ' + escapeHtml(profileNames[r.last_user_id]) : '')
+    : t('vfNever');
+  const lastCheck = r.last_check_at
+    ? '<div class="rl-line">' + t('vfLastCheck') + ': ' + fmtDate(r.last_check_at) + ' — ' + (resText[r.last_check_result] || '') +
+      (r.last_check_note ? ' (' + escapeHtml(r.last_check_note) + ')' : '') + '</div>' : '';
+  div.innerHTML =
+    '<div class="row-top"><div class="item-name">' + codeTag(r.tool_code) + escapeHtml(r.name_en) + '</div>' +
+      '<span class="pill pill-due">' + r.idle_days + ' ' + t('vfIdle') + '</span></div>' +
+    '<div class="meta">📍 ' + escapeHtml(r.location || '—') + '</div>' +
+    '<div class="rl-line">' + lastOut + '</div>' + lastCheck;
+
+  const acts = document.createElement('div');
+  acts.className = 'vf-actions';
+  const noteWrap = document.createElement('div');
+  noteWrap.className = 'hidden';
+  const lbl = document.createElement('label');
+  const ta = document.createElement('textarea');
+  const save = document.createElement('button');
+  save.className = 'btn-submit'; save.style.width = '100%'; save.style.marginTop = '8px';
+  save.textContent = t('vfSave');
+  noteWrap.appendChild(lbl); noteWrap.appendChild(ta); noteWrap.appendChild(save);
+  let pending = null;
+
+  [['here','vfHere','vf-here'], ['broken','vfBroken',''], ['missing','vfMissing',''], ['other','vfOther','']].forEach(([res, key, cls]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = t(key);
+    if(cls) b.className = cls;
+    b.onclick = () => {
+      if(res === 'here'){ saveVerify(r.tool_code, 'here', '', div); return; }
+      pending = res;
+      lbl.textContent = t(res === 'broken' ? 'vfNoteBroken' : (res === 'missing' ? 'vfNoteMissing' : 'vfNoteOther'));
+      noteWrap.classList.remove('hidden');
+      ta.focus();
+    };
+    acts.appendChild(b);
+  });
+  save.onclick = () => {
+    const note = ta.value.trim();
+    if(!note){ toast(t('needNote')); return; }
+    saveVerify(r.tool_code, pending, note, div);
+  };
+  div.appendChild(acts);
+  div.appendChild(noteWrap);
+  return div;
+}
+
+async function saveVerify(toolCode, result, note, cardEl){
+  const { error } = await sb.rpc('verify_tool', { p_tool_code: toolCode, p_result: result, p_note: note });
+  if(error){
+    console.error(error);
+    const m = error.message || '';
+    toast(m.includes('tool_checked_out') ? t('errCheckedOut') : (m.includes('note_required') ? t('needNote') : t('errGeneric')));
+    return;
+  }
+  if(cardEl){
+    cardEl.remove();
+    verifyRows = verifyRows.filter(r => r.tool_code !== toolCode);
+    if(!$('vfList').children.length) $('vfList').innerHTML = '<div class="empty">' + t('vfNone') + '</div>';
+  }
+  toast(cardEl ? t('vfSaved') : t('foundDone'));
+  await loadAll();
 }
 
 /* ---------- FIX FORM (ADMIN) ---------- */

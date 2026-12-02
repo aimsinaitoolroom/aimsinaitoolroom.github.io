@@ -210,6 +210,14 @@ label.cam-upload{display:block; margin:10px auto 0; max-width:320px; padding:14p
 .review-actions{display:flex; gap:8px; margin-top:8px;}
 .btn-ok{flex:1; padding:12px; border-radius:8px; border:none; background:var(--good); color:#fff; font-weight:bold;}
 .btn-problem{flex:1; padding:12px; border-radius:8px; border:none; background:var(--bad); color:#fff; font-weight:bold;}
+input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%; padding:12px; border:1px solid var(--border); border-radius:8px; font-size:16px; background:var(--bg); color:var(--text); font-family:inherit;}
+.check-row{display:flex !important; align-items:center; gap:10px; margin-top:14px; font-size:15px; color:var(--text);}
+.check-row input{width:22px; height:22px;}
+.rl-line{font-size:13px; color:var(--sub); margin-top:3px;}
+.rl-line b{color:var(--text);}
+.pill-shop{background:var(--issue-bg); color:var(--issue);}
+.pill-back{background:var(--bg); color:var(--text); border:1px solid var(--issue);}
+.pill-fixed{background:var(--good-bg); color:var(--good);}
 .admin-btn{width:100%; padding:12px; border-radius:8px; border:1px solid var(--primary); background:var(--card); color:var(--text); font-weight:bold; font-size:14px; margin-top:8px;}
 </style>
 </head>
@@ -256,7 +264,10 @@ label.cam-upload{display:block; margin:10px auto 0; max-width:320px; padding:14p
     <div id="adminTools" class="hidden">
       <h2 class="section"><span id="hReview"></span> <span id="reviewCount" class="badge" style="display:none;"></span></h2>
       <div id="reviewList"></div>
+      <h2 class="section"><span id="hProb"></span> <span id="probCount" class="badge" style="display:none;"></span></h2>
+      <div id="probList"></div>
       <button class="admin-btn" id="btnPhotoReview" onclick="openPhotoReview()"></button>
+      <button class="admin-btn" id="btnRepairLog" onclick="openRepairLog()"></button>
     </div>
 
     <h2 class="section"><span id="hAttn"></span> <span id="attnCount" class="badge" style="display:none;"></span></h2>
@@ -403,6 +414,64 @@ label.cam-upload{display:block; margin:10px auto 0; max-width:320px; padding:14p
   </div>
 </div>
 
+<!-- Admin: send a tool out for repair -->
+<div class="overlay" id="overlaySend">
+  <div class="sheet">
+    <h3 id="sendTitle"></h3>
+    <div id="sendPickWrap">
+      <label id="lblSendTool"></label>
+      <input type="text" id="sendSearch" autocomplete="off" oninput="renderSendPicks()">
+      <div id="sendPicks"></div>
+    </div>
+    <div class="chosen hidden" id="sendChosen"></div>
+    <label id="lblSendWhere"></label>
+    <input type="text" id="sendWhere" list="shopList" autocomplete="off">
+    <datalist id="shopList"></datalist>
+    <label id="lblSendDate"></label>
+    <input type="date" id="sendDate">
+    <label id="lblSendNote"></label>
+    <textarea id="sendNote"></textarea>
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnSendCancel" onclick="closeAll()"></button>
+      <button class="btn-submit" id="btnSendSave" onclick="saveSendRepair()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin: tool is back from repair -->
+<div class="overlay" id="overlayBack">
+  <div class="sheet">
+    <h3 id="backTitle"></h3>
+    <div class="hint" id="backInfo"></div>
+    <label id="lblBackDate"></label>
+    <input type="date" id="backDate">
+    <label id="lblBackCost"></label>
+    <input type="number" id="backCost" inputmode="decimal" min="0" step="0.01">
+    <label id="lblBackWork"></label>
+    <textarea id="backWork"></textarea>
+    <label id="lblBackLoc"></label>
+    <input type="text" id="backLoc" autocomplete="off">
+    <label class="check-row"><input type="checkbox" id="backReady" checked> <span id="lblBackReady"></span></label>
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnBackCancel" onclick="closeAll()"></button>
+      <button class="btn-submit" id="btnBackSave" onclick="saveBackRepair()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin: repair log -->
+<div class="overlay" id="overlayRepairs">
+  <div class="sheet">
+    <h3 id="rlTitle"></h3>
+    <div class="grid" id="rlStats"></div>
+    <button class="admin-btn" id="btnRlSend" onclick="openSendRepair(null)"></button>
+    <div id="rlList"></div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnRlClose" onclick="closeAll()" style="flex:1;"></button>
+    </div>
+  </div>
+</div>
+
 <!-- Admin: photo review -->
 <div class="overlay" id="overlayReview">
   <div class="sheet">
@@ -485,7 +554,20 @@ const T = {
     photoProblem:"Foto: problema", outLbl:"Salida", inLbl:"Regreso",
     camHint:"Apunte a la herramienta y toque el botón", camCancel:"Cancelar",
     camFail:"No se pudo abrir la cámara. Puede subir una foto, pero quedará marcada para revisión.",
-    camUpload:"Subir una foto", pickToolFirst:"Elija la herramienta primero."
+    camUpload:"Subir una foto", pickToolFirst:"Elija la herramienta primero.",
+    probTitle:"Problemas de fotos — abiertos", probNone:"No hay problemas abiertos.", resolve:"Resolver",
+    resolveNote:"¿Cómo se resolvió?", saveResolve:"Marcar resuelto", resolved:"Problema resuelto.", viewPhotos:"Ver fotos",
+    repairLog:"🔧 Registro de reparaciones", rlTitle:"Registro de reparaciones", rlNone:"Todavía no hay reparaciones.",
+    rlTotal:"Costo total", rlAtShop:"En el taller", rlCount:"Reparaciones",
+    sendRepair:"🚚 Enviar a reparar", sendAny:"+ Enviar una herramienta a reparar", sendTitle:"Enviar a reparar",
+    lblSendTool:"Herramienta", lblSendWhere:"¿A dónde va? (taller, tienda)", lblSendDate:"Fecha de salida", lblSendNote:"Nota (opcional)",
+    send:"Enviar", sentDone:"Enviada a reparar.", needWhere:"Escriba a dónde va.",
+    backRepair:"↩ Regresó de reparación", backTitle:"Regresó de reparación:", lblBackDate:"Fecha de regreso",
+    lblBackCost:"Costo ($)", lblBackWork:"Trabajo hecho", lblBackLoc:"¿Dónde está ahora?", lblBackReady:"Lista para usar (disponible ya)",
+    backDone:"Registrado.", errCheckedOut:"Esa herramienta está prestada. Debe devolverse primero.", errBadDateGen:"Revise la fecha.",
+    stOpen:"Reportada", stAtShop:"En el taller", stBack:"De regreso, sin revisar", stFixed:"Arreglada",
+    rlReported:"Reportada", rlSent:"Salió", rlBack:"Regresó", rlDays:"días en el taller", rlCost:"Costo", rlWork:"Trabajo",
+    rlNow:"ahora en", atShopSince:"En el taller desde", by:"por"
   },
   en: {
     tagline:"Log what goes out, log what comes back, with condition and date.",
@@ -546,7 +628,20 @@ const T = {
     photoProblem:"Photo: problem", outLbl:"Out", inLbl:"In",
     camHint:"Point at the tool and tap the button", camCancel:"Cancel",
     camFail:"Couldn't open the camera. You can upload a photo, but it will be flagged for review.",
-    camUpload:"Upload a photo", pickToolFirst:"Pick the tool first."
+    camUpload:"Upload a photo", pickToolFirst:"Pick the tool first.",
+    probTitle:"Photo problems — open", probNone:"No open problems.", resolve:"Resolve",
+    resolveNote:"How was it resolved?", saveResolve:"Mark resolved", resolved:"Problem resolved.", viewPhotos:"View photos",
+    repairLog:"🔧 Repair Log", rlTitle:"Repair Log", rlNone:"No repairs yet.",
+    rlTotal:"Total cost", rlAtShop:"At the shop", rlCount:"Repairs",
+    sendRepair:"🚚 Send out for repair", sendAny:"+ Send a tool for repair", sendTitle:"Send out for repair",
+    lblSendTool:"Tool", lblSendWhere:"Where is it going? (shop, store)", lblSendDate:"Date sent out", lblSendNote:"Note (optional)",
+    send:"Send", sentDone:"Sent out for repair.", needWhere:"Write where it is going.",
+    backRepair:"↩ Back from repair", backTitle:"Back from repair:", lblBackDate:"Date back",
+    lblBackCost:"Cost ($)", lblBackWork:"Work done", lblBackLoc:"Where is it now?", lblBackReady:"Ready to use (available now)",
+    backDone:"Recorded.", errCheckedOut:"That tool is checked out. It must be returned first.", errBadDateGen:"Check the date.",
+    stOpen:"Reported", stAtShop:"At the shop", stBack:"Back, not cleared", stFixed:"Fixed",
+    rlReported:"Reported", rlSent:"Sent out", rlBack:"Back", rlDays:"days at the shop", rlCost:"Cost", rlWork:"Work",
+    rlNow:"now at", atShopSince:"At the shop since", by:"by"
   }
 };
 
@@ -570,7 +665,8 @@ let photoLive = { out: false, in: false };     // true = taken with the built-in
 let previewUrls = { out: null, in: null };
 let graceDays = 9;                             // from app_settings: days after the due date before "overdue"
 let pendingReviews = [];                       // admin: tools returned by someone other than the holder
-let photoReviewCount = 0;                      // admin: returned checkouts whose photos aren't reviewed yet
+let photoReviewCount = 0;
+let openProblems = [];                         // admin: photo problems not resolved yet                      // admin: returned checkouts whose photos aren't reviewed yet
 
 function isAdmin(){ return !!(profile && profile.role === 'admin'); }
 function toolName(c){ return c && c.tools ? c.tools.name_en : ''; }
@@ -694,6 +790,25 @@ function applyLang(){
   $('prHint').textContent = t('prHint');
   $('btnPrClose').textContent = t('close');
   renderReasonChips();
+  $('hProb').textContent = t('probTitle');
+  $('btnRepairLog').textContent = t('repairLog');
+  $('rlTitle').textContent = t('rlTitle');
+  $('btnRlSend').textContent = t('sendAny');
+  $('btnRlClose').textContent = t('close');
+  $('sendTitle').textContent = t('sendTitle');
+  $('lblSendTool').textContent = t('lblSendTool');
+  $('lblSendWhere').textContent = t('lblSendWhere');
+  $('lblSendDate').textContent = t('lblSendDate');
+  $('lblSendNote').textContent = t('lblSendNote');
+  $('btnSendCancel').textContent = t('cancel');
+  $('btnSendSave').textContent = t('send');
+  $('lblBackDate').textContent = t('lblBackDate');
+  $('lblBackCost').textContent = t('lblBackCost');
+  $('lblBackWork').textContent = t('lblBackWork');
+  $('lblBackLoc').textContent = t('lblBackLoc');
+  $('lblBackReady').textContent = t('lblBackReady');
+  $('btnBackCancel').textContent = t('cancel');
+  $('btnBackSave').textContent = t('save');
   if(profile){ $('btnExport').classList.toggle('hidden', profile.role !== 'admin'); }
   if(profile){
     $('who').textContent = t('hello') + ', ' + profile.full_name + (profile.role === 'admin' ? ' (' + t('admin') + ')' : '');
@@ -772,7 +887,7 @@ async function logout(){
 /* ---------- LOAD DATA ---------- */
 async function loadAll(){
   const admin = isAdmin();
-  const [toolsRes, outsRes, recentRes, repairsRes, settingsRes, reviewRes, photoCountRes] = await Promise.all([
+  const [toolsRes, outsRes, recentRes, repairsRes, settingsRes, reviewRes, photoCountRes, probRes] = await Promise.all([
     sb.from('tools')
       .select('tool_code,name_en,name_es,category,location,status,needs_attention,attention_note')
       .order('tool_code'),
@@ -787,7 +902,7 @@ async function loadAll(){
       .order('in_at', { ascending:false })
       .limit(8),
     sb.from('repairs')
-      .select('id,tool_code,severity,status,reported_at,reported_note,sent_to,reporter:profiles!repairs_reported_by_fkey(full_name)')
+      .select('id,tool_code,severity,status,reported_at,reported_note,sent_to,sent_out_on,back_on,back_location,reporter:profiles!repairs_reported_by_fkey(full_name)')
       .neq('status', 'fixed'),
     sb.from('app_settings').select('key,value'),
     admin ? sb.from('checkouts')
@@ -798,7 +913,12 @@ async function loadAll(){
     admin ? sb.from('checkouts')
       .select('id', { count:'exact', head:true })
       .not('in_at', 'is', null).is('cancelled_at', null).is('photo_review', null)
-      .not('photo_out_path', 'is', null) : Promise.resolve({ count: 0 })
+      .not('photo_out_path', 'is', null) : Promise.resolve({ count: 0 }),
+    admin ? sb.from('checkouts')
+      .select('id,tool_code,out_at,in_at,photo_out_path,photo_in_path,photo_review_note,photo_reviewed_at,tools(name_en),' +
+              'owner:profiles!checkouts_user_id_fkey(full_name),checker:profiles!checkouts_checked_in_by_fkey(full_name)')
+      .eq('photo_review', 'problem').is('photo_problem_resolved_at', null)
+      .order('photo_reviewed_at', { ascending:true }) : Promise.resolve({ data: [] })
   ]);
 
   // Settings and admin lists are extras: if they fail, the main screen still works.
@@ -806,6 +926,8 @@ async function loadAll(){
     if(r.key === 'overdue_grace_days'){ const v = parseInt(r.value, 10); if(v >= 0) graceDays = v; }
   });
   pendingReviews = reviewRes.data || [];
+  openProblems = probRes.data || [];
+  if(probRes.error) console.error(probRes.error);
   photoReviewCount = photoCountRes.count || 0;
   if(reviewRes.error) console.error(reviewRes.error);
   if(photoCountRes.error) console.error(photoCountRes.error);
@@ -900,12 +1022,35 @@ function render(){
         '</div><span class="pill ' + (isBroken ? 'pill-bad' : 'pill-issue') + '">' +
           (isBroken ? t('broken') : t('hasIssue')) + '</span></div>' +
         (noteText ? '<div class="note pre">' + escapeHtml(noteText) + '</div>' : '');
-      if(profile && profile.role === 'admin'){
-        const b = document.createElement('button');
-        b.className = 'tap-btn';
-        b.textContent = t('markFixed');
-        b.onclick = () => markFixed(x);
-        div.appendChild(b);
+      if(rp && rp.status === 'at_shop'){
+        div.insertAdjacentHTML('beforeend', '<div class="rl-line">🚚 ' + t('atShopSince') + ' ' + fmtDay(rp.sent_out_on) +
+          ' — <b>' + escapeHtml(rp.sent_to || '') + '</b></div>');
+      } else if(rp && rp.status === 'back'){
+        div.insertAdjacentHTML('beforeend', '<div class="rl-line">↩ ' + t('stBack') + ' — ' + fmtDay(rp.back_on) +
+          (rp.back_location ? ', ' + t('rlNow') + ' <b>' + escapeHtml(rp.back_location) + '</b>' : '') + '</div>');
+      }
+      if(isAdmin()){
+        const row = document.createElement('div');
+        row.className = 'btn-row';
+        if(rp && rp.status === 'at_shop'){
+          const bb = document.createElement('button');
+          bb.className = 'tap-btn';
+          bb.textContent = t('backRepair');
+          bb.onclick = () => openBackRepair(rp, x);
+          row.appendChild(bb);
+        } else {
+          const sbtn = document.createElement('button');
+          sbtn.className = 'tap-btn';
+          sbtn.textContent = t('sendRepair');
+          sbtn.onclick = () => openSendRepair(x);
+          row.appendChild(sbtn);
+          const b = document.createElement('button');
+          b.className = 'tap-btn';
+          b.textContent = t('markFixed');
+          b.onclick = () => markFixed(x);
+          row.appendChild(b);
+        }
+        div.appendChild(row);
       }
       attnEl.appendChild(div);
     });
@@ -1003,6 +1148,12 @@ function render(){
       rl.appendChild(div);
     });
     $('btnPhotoReview').textContent = t('photoReviewBtn') + (photoReviewCount ? ' (' + photoReviewCount + ')' : '');
+    const pc = $('probCount');
+    pc.style.display = openProblems.length ? 'inline-block' : 'none';
+    pc.textContent = openProblems.length;
+    const pl = $('probList');
+    pl.innerHTML = openProblems.length ? '' : '<div class="empty">' + t('probNone') + '</div>';
+    openProblems.forEach(c => pl.appendChild(problemCard(c)));
   }
 
   // Recently checked in
@@ -1240,6 +1391,9 @@ function closeAll(){
   $('overlayFix').classList.remove('show');
   $('overlayDue').classList.remove('show');
   $('overlayReview').classList.remove('show');
+  $('overlaySend').classList.remove('show');
+  $('overlayBack').classList.remove('show');
+  $('overlayRepairs').classList.remove('show');
   closeCamera();
 }
 
@@ -1774,9 +1928,232 @@ async function savePhotoReview(c, status, note, cardEl){
   if(error){ console.error(error); toast(t('errGeneric')); return; }
   cardEl.remove();
   photoReviewCount = Math.max(0, photoReviewCount - 1);
+  if(status === 'problem') loadAll();
   if(!$('prList').children.length){ $('prList').innerHTML = '<div class="empty">' + t('prNone') + '</div>'; }
   toast(t('reviewSaved'));
   render();
+}
+
+/* ---------- ADMIN: OPEN PHOTO PROBLEMS ---------- */
+// A photo marked "Problem" stays on the home screen until the admin resolves it.
+function problemCard(c){
+  const div = document.createElement('div');
+  div.className = 'card overdue-hard';
+  div.innerHTML =
+    '<div class="item-name">' + codeTag(c.tool_code) + escapeHtml(toolName(c)) + '</div>' +
+    '<div class="meta">' + escapeHtml(c.owner ? c.owner.full_name : '') + ' — ' + fmtDateTime(c.out_at) +
+      (c.in_at ? ' → ' + fmtDateTime(c.in_at) : '') + '</div>' +
+    '<div class="note">⚠ ' + escapeHtml(c.photo_review_note || '') + '</div>';
+  const links = document.createElement('div');
+  [['photo_out_path','photoOut'], ['photo_in_path','photoIn']].forEach(([col, key]) => {
+    if(!c[col]) return;
+    const pb = document.createElement('button');
+    pb.type = 'button'; pb.className = 'photo-link'; pb.textContent = '📷 ' + t(key);
+    pb.onclick = () => viewPhoto(c[col]);
+    links.appendChild(pb);
+  });
+  div.appendChild(links);
+  const btn = document.createElement('button');
+  btn.className = 'tap-btn';
+  btn.textContent = '✓ ' + t('resolve');
+  const wrap = document.createElement('div');
+  wrap.className = 'hidden';
+  wrap.innerHTML = '<label>' + t('resolveNote') + '</label>';
+  const ta = document.createElement('textarea');
+  const save = document.createElement('button');
+  save.className = 'btn-ok'; save.style.width = '100%'; save.style.marginTop = '8px';
+  save.textContent = t('saveResolve');
+  wrap.appendChild(ta); wrap.appendChild(save);
+  btn.onclick = () => { btn.classList.add('hidden'); wrap.classList.remove('hidden'); ta.focus(); };
+  save.onclick = async () => {
+    const note = ta.value.trim();
+    if(!note){ toast(t('needNote')); return; }
+    save.disabled = true;
+    const { error } = await sb.rpc('resolve_photo_problem', { p_checkout_id: c.id, p_note: note });
+    save.disabled = false;
+    if(error){ console.error(error); toast(t('errGeneric')); return; }
+    toast(t('resolved'));
+    await loadAll();
+  };
+  div.appendChild(btn);
+  div.appendChild(wrap);
+  return div;
+}
+
+/* ---------- ADMIN: REPAIRS (send out, back, log) ---------- */
+let sendTool = null;     // tool chosen in "Send out for repair"
+let backRepair = null;   // repair record in "Back from repair"
+let shopNames = [];      // places used before, offered as suggestions
+
+function repairErr(error){
+  console.error(error);
+  const m = (error && error.message) || '';
+  toast(m.includes('tool_checked_out') ? t('errCheckedOut') :
+        m.includes('where_required') ? t('needWhere') :
+        m.includes('bad_date') ? t('errBadDateGen') : t('errGeneric'));
+}
+
+async function loadShopNames(){
+  const { data } = await sb.from('repairs').select('sent_to').neq('sent_to', '').limit(500);
+  shopNames = Array.from(new Set((data || []).map(r => r.sent_to).filter(Boolean))).sort();
+  $('shopList').innerHTML = shopNames.map(n => '<option value="' + escapeHtml(n) + '"></option>').join('');
+}
+
+function setSendTool(x){
+  sendTool = x;
+  const ch = $('sendChosen');
+  if(x){
+    ch.innerHTML = codeTag(x.tool_code) + ' <strong>' + escapeHtml(x.name_en) + '</strong><div class="sub">' + escapeHtml(x.location || '') + '</div>';
+    ch.classList.remove('hidden');
+    $('sendPickWrap').classList.add('hidden');
+  } else {
+    ch.classList.add('hidden');
+    $('sendPickWrap').classList.remove('hidden');
+  }
+}
+
+function renderSendPicks(){
+  const q = $('sendSearch').value.trim().toLowerCase();
+  const box = $('sendPicks');
+  box.innerHTML = '';
+  if(!q) return;
+  tools.filter(x => x.status !== 'out' &&
+      (x.tool_code.toLowerCase().includes(q) || x.name_en.toLowerCase().includes(q) || (x.name_es || '').toLowerCase().includes(q)))
+    .slice(0, 8).forEach(x => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pick';
+      b.innerHTML = codeTag(x.tool_code) + escapeHtml(x.name_en) + '<div class="sub">' + escapeHtml(x.location || '') + '</div>';
+      b.onclick = () => setSendTool(x);
+      box.appendChild(b);
+    });
+}
+
+function openSendRepair(x){
+  $('overlayRepairs').classList.remove('show');
+  $('sendSearch').value = '';
+  $('sendPicks').innerHTML = '';
+  setSendTool(x);
+  $('sendWhere').value = '';
+  const today = laToday();
+  $('sendDate').max = today;
+  $('sendDate').value = today;
+  $('sendNote').value = '';
+  $('btnSendSave').disabled = false;
+  $('overlaySend').classList.add('show');
+  loadShopNames();
+}
+
+async function saveSendRepair(){
+  if(!sendTool){ toast(t('pickToolFirst')); return; }
+  const where = $('sendWhere').value.trim();
+  if(!where){ toast(t('needWhere')); return; }
+  const d = $('sendDate').value || laToday();
+  $('btnSendSave').disabled = true;
+  const { error } = await sb.rpc('send_to_repair', { p_tool_code: sendTool.tool_code, p_where: where, p_date: d, p_note: $('sendNote').value.trim() });
+  $('btnSendSave').disabled = false;
+  if(error){ repairErr(error); return; }
+  closeAll();
+  toast(t('sentDone'));
+  await loadAll();
+}
+
+function openBackRepair(rp, tool){
+  $('overlayRepairs').classList.remove('show');
+  backRepair = rp;
+  const x = tool || tools.find(tt => tt.tool_code === rp.tool_code) || {};
+  $('backTitle').textContent = t('backTitle') + ' ' + rp.tool_code + ' ' + (x.name_en || '');
+  $('backInfo').textContent = t('rlSent') + ' ' + fmtDay(rp.sent_out_on) + ' → ' + (rp.sent_to || '');
+  const today = laToday();
+  $('backDate').max = today;
+  if(rp.sent_out_on) $('backDate').min = rp.sent_out_on;
+  $('backDate').value = today;
+  $('backCost').value = '';
+  $('backWork').value = '';
+  $('backLoc').value = x.location || '';
+  $('backReady').checked = true;
+  $('btnBackSave').disabled = false;
+  $('overlayBack').classList.add('show');
+}
+
+async function saveBackRepair(){
+  if(!backRepair) return;
+  const costTxt = $('backCost').value.trim();
+  const cost = costTxt === '' ? null : Number(costTxt);
+  if(cost !== null && (isNaN(cost) || cost < 0)){ toast(t('errGeneric')); return; }
+  $('btnBackSave').disabled = true;
+  const { error } = await sb.rpc('back_from_repair', {
+    p_repair_id: backRepair.id, p_date: $('backDate').value || laToday(), p_cost: cost,
+    p_work_done: $('backWork').value.trim(), p_location: $('backLoc').value.trim(), p_ready: $('backReady').checked
+  });
+  $('btnBackSave').disabled = false;
+  if(error){ repairErr(error); return; }
+  backRepair = null;
+  closeAll();
+  toast(t('backDone'));
+  await loadAll();
+}
+
+function money(n){ return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+
+async function openRepairLog(){
+  $('rlList').innerHTML = '<div class="empty">…</div>';
+  $('rlStats').innerHTML = '';
+  $('overlayRepairs').classList.add('show');
+  const { data, error } = await sb.from('repairs')
+    .select('id,tool_code,severity,status,reported_at,reported_note,sent_to,sent_out_on,sent_out_note,back_on,back_location,' +
+            'fixed_at,work_done,cost,approved_by,tools(name_en,location),' +
+            'reporter:profiles!repairs_reported_by_fkey(full_name),sender:profiles!repairs_sent_out_by_fkey(full_name),' +
+            'fixer:profiles!repairs_fixed_by_fkey(full_name)')
+    .order('reported_at', { ascending:false })
+    .limit(500);
+  if(error){ console.error(error); $('rlList').innerHTML = ''; toast(t('loadErr')); return; }
+  const rows = data || [];
+  const total = rows.reduce((sum, r) => sum + (r.cost ? Number(r.cost) : 0), 0);
+  const atShop = rows.filter(r => r.status === 'at_shop').length;
+  $('rlStats').innerHTML =
+    '<div class="stat"><div class="n">' + money(total) + '</div><div class="l">' + t('rlTotal') + '</div></div>' +
+    '<div class="stat s-out"><div class="n">' + atShop + '</div><div class="l">' + t('rlAtShop') + '</div></div>' +
+    '<div class="stat"><div class="n">' + rows.length + '</div><div class="l">' + t('rlCount') + '</div></div>';
+  const el = $('rlList');
+  el.innerHTML = rows.length ? '' : '<div class="empty">' + t('rlNone') + '</div>';
+  // Tools at the shop first, then newest
+  rows.sort((a, b) => (a.status === 'at_shop' ? 0 : 1) - (b.status === 'at_shop' ? 0 : 1));
+  rows.forEach(r => el.appendChild(repairCard(r)));
+}
+
+function repairCard(r){
+  const div = document.createElement('div');
+  div.className = 'card';
+  const pill = r.status === 'at_shop' ? ['pill-shop', t('stAtShop')] :
+               r.status === 'back' ? ['pill-back', t('stBack')] :
+               r.status === 'fixed' ? ['pill-fixed', t('stFixed')] : ['pill-issue', t('stOpen')];
+  let daysAtShop = '';
+  if(r.sent_out_on){
+    const end = r.back_on || laToday();
+    daysAtShop = daysBetween(r.sent_out_on, end) + ' ' + t('rlDays');
+  }
+  const lines = [];
+  lines.push(t('rlReported') + ' ' + fmtDate(r.reported_at) + (r.reporter ? ' ' + t('by') + ' ' + escapeHtml(r.reporter.full_name) : '') +
+    (r.reported_note ? ': <em>' + escapeHtml(r.reported_note) + '</em>' : ''));
+  if(r.sent_out_on) lines.push('🚚 ' + t('rlSent') + ' ' + fmtDay(r.sent_out_on) + ' → <b>' + escapeHtml(r.sent_to || '') + '</b>' +
+    (r.sender ? ' (' + escapeHtml(r.sender.full_name) + ')' : '') + (r.sent_out_note && r.sent_out_note !== r.reported_note ? ': ' + escapeHtml(r.sent_out_note) : ''));
+  if(r.back_on) lines.push('↩ ' + t('rlBack') + ' ' + fmtDay(r.back_on) + (r.back_location ? ' — ' + t('rlNow') + ' <b>' + escapeHtml(r.back_location) + '</b>' : ''));
+  if(daysAtShop) lines.push('⏱ ' + daysAtShop);
+  if(r.cost !== null && r.cost !== undefined) lines.push('💲 ' + t('rlCost') + ': <b>' + money(r.cost) + '</b>');
+  if(r.work_done) lines.push('🔧 ' + t('rlWork') + ': ' + escapeHtml(r.work_done));
+  if(r.status === 'fixed' && r.fixed_at) lines.push('✓ ' + t('stFixed') + ' ' + fmtDate(r.fixed_at) + (r.fixer ? ' ' + t('by') + ' ' + escapeHtml(r.fixer.full_name) : ''));
+  div.innerHTML =
+    '<div class="row-top"><div class="item-name">' + codeTag(r.tool_code) + escapeHtml(r.tools ? r.tools.name_en : '') + '</div>' +
+    '<span class="pill ' + pill[0] + '">' + pill[1] + '</span></div>' +
+    lines.map(l => '<div class="rl-line">' + l + '</div>').join('');
+  if(r.status === 'at_shop'){
+    const b = document.createElement('button');
+    b.className = 'tap-btn';
+    b.textContent = t('backRepair');
+    b.onclick = () => openBackRepair(r, null);
+    div.appendChild(b);
+  }
+  return div;
 }
 
 /* ---------- FIX FORM (ADMIN) ---------- */

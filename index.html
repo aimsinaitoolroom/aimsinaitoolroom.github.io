@@ -228,6 +228,9 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
 .vf-actions button{padding:12px 6px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-weight:bold; font-size:14px;}
 .vf-actions .vf-here{background:var(--good); color:#fff; border-color:var(--good);}
 .pill-lost{background:var(--bad); color:#fff;}
+.pin-head{display:flex; align-items:flex-end; justify-content:space-between; gap:8px;}
+.pin-head label{flex:1;}
+.kb-btn{padding:6px 12px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-weight:bold; font-size:13px; margin-bottom:6px;}
 .admin-btn{width:100%; padding:12px; border-radius:8px; border:1px solid var(--primary); background:var(--card); color:var(--text); font-weight:bold; font-size:14px; margin-top:8px;}
 </style>
 </head>
@@ -253,7 +256,7 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
   <div id="loginView" class="card login">
     <label id="lblName"></label>
     <input id="nameInput" type="text" autocomplete="username" autocapitalize="none" autocorrect="off">
-    <label id="lblPin"></label>
+    <div class="pin-head"><label id="lblPin"></label><button type="button" class="kb-btn" id="kbToggle" onclick="toggleKeyboard()">ABC</button></div>
     <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password">
     <button class="btn-submit" id="loginBtn" onclick="login()"></button>
     <div class="err" id="loginErr"></div>
@@ -521,7 +524,7 @@ const TZ = 'America/Los_Angeles';
 const T = {
   es: {
     tagline:"Anote lo que sale y lo que regresa, con su condición y fecha.",
-    name:"Nombre", pin:"PIN", login:"Entrar", logout:"Salir",
+    name:"Nombre", pin:"PIN", password:"Contraseña", login:"Entrar", logout:"Salir",
     badLogin:"Nombre o PIN incorrecto.",
     noProfile:"Esta cuenta no tiene perfil. Avise al administrador.",
     hello:"Hola", admin:"Admin",
@@ -604,7 +607,7 @@ const T = {
   },
   en: {
     tagline:"Log what goes out, log what comes back, with condition and date.",
-    name:"Name", pin:"PIN", login:"Log in", logout:"Log out",
+    name:"Name", pin:"PIN", password:"Password", login:"Log in", logout:"Log out",
     badLogin:"Wrong name or PIN.",
     noProfile:"This account has no profile. Tell the admin.",
     hello:"Hi", admin:"Admin",
@@ -781,7 +784,7 @@ function applyLang(){
   $('langBtn').textContent = lang === 'es' ? 'EN' : 'ES';
   $('tagline').textContent = t('tagline');
   $('lblName').textContent = t('name');
-  $('lblPin').textContent = t('pin');
+  setKeyboard();
   $('loginBtn').textContent = t('login');
   $('logoutBtn').textContent = t('logout');
   $('btnOut').textContent = t('checkOut');
@@ -2361,6 +2364,28 @@ async function submitFix(){
 }
 
 /* ---------- ENTER KEY LOGS IN ---------- */
+/* Login keyboard: crew PINs get the number pad. An email login (admin) or the ABC button
+   switches to the full keyboard so passwords with letters can be typed. */
+let kbLetters = false;
+function setKeyboard(){
+  const email = $('nameInput').value.includes('@');
+  const letters = kbLetters || email;
+  const pin = $('pinInput');
+  pin.setAttribute('inputmode', letters ? 'text' : 'numeric');
+  pin.setAttribute('autocapitalize', 'none');
+  $('lblPin').textContent = letters ? t('password') : t('pin');
+  $('kbToggle').textContent = letters ? '123' : 'ABC';
+  $('kbToggle').classList.toggle('hidden', email);
+}
+function toggleKeyboard(){
+  kbLetters = !kbLetters;
+  setKeyboard();
+  const pin = $('pinInput');
+  pin.blur();                         // phones only change the keyboard when the box is re-focused
+  setTimeout(() => pin.focus(), 50);
+}
+$('nameInput').addEventListener('input', setKeyboard);
+
 ['nameInput','pinInput'].forEach(id => {
   $(id).addEventListener('keydown', e => {
     if(e.key === 'Enter'){ e.preventDefault(); login(); }

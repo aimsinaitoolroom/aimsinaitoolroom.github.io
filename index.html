@@ -237,6 +237,18 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
 .pin-head{display:flex; align-items:flex-end; justify-content:space-between; gap:8px;}
 .pin-head label{flex:1;}
 .kb-btn{padding:6px 12px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-weight:bold; font-size:13px; margin-bottom:6px;}
+.wr-banner{margin:10px 0 4px; padding:10px 12px; border-radius:8px; font-weight:bold; font-size:14px;}
+.wr-ok{background:var(--good-bg); color:var(--good); border:1px solid var(--good);}
+.wr-off{background:var(--bg); color:var(--sub); border:1px solid var(--border);}
+.wr-none{background:var(--bg); color:var(--sub); border:1px dashed var(--border); font-weight:normal;}
+.doc-row{display:flex; align-items:center; gap:6px; padding:10px 0; border-bottom:1px solid var(--border);}
+.doc-main{flex:1; min-width:0;}
+.doc-title{font-weight:bold; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.doc-row .kb-btn{margin:0;}
+.add-doc{margin-top:8px; padding:10px; border:1px dashed var(--border); border-radius:10px;}
+.hist-row{padding:8px 0; border-bottom:1px solid var(--border); font-size:14px;}
+select{width:100%; padding:12px; border:1px solid var(--border); border-radius:8px; font-size:16px; background:var(--bg); color:var(--text); font-family:inherit;}
+#tdVendor, #tdPrice, #tdSerial, #tdDocTitle, #tlSearch{width:100%; padding:12px; border:1px solid var(--border); border-radius:8px; font-size:16px; background:var(--bg); color:var(--text); font-family:inherit;}
 .admin-btn{width:100%; padding:12px; border-radius:8px; border:1px solid var(--primary); background:var(--card); color:var(--text); font-weight:bold; font-size:14px; margin-top:8px;}
 </style>
 </head>
@@ -293,6 +305,7 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
       <button class="admin-btn" id="btnRepairLog" onclick="openRepairLog()"></button>
       <button class="admin-btn" id="btnVerify" onclick="openVerify()"></button>
       <button class="admin-btn" id="btnPeople" onclick="openPeople()"></button>
+      <button class="admin-btn" id="btnTools" onclick="openToolsList()"></button>
     </div>
 
     <h2 class="section"><span id="hAttn"></span> <span id="attnCount" class="badge" style="display:none;"></span></h2>
@@ -449,6 +462,7 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
       <div id="sendPicks"></div>
     </div>
     <div class="chosen hidden" id="sendChosen"></div>
+    <div id="sendWarranty" class="hidden"></div>
     <label id="lblSendWhere"></label>
     <input type="text" id="sendWhere" list="shopList" autocomplete="off">
     <datalist id="shopList"></datalist>
@@ -589,6 +603,61 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
   </div>
 </div>
 
+<!-- Admin: tool search -->
+<div class="overlay" id="overlayTools">
+  <div class="sheet">
+    <h3 id="tlTitle"></h3>
+    <input type="text" id="tlSearch" autocomplete="off" oninput="renderToolsList()">
+    <div id="tlList"></div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnTlClose" onclick="$('overlayTools').classList.remove('show')" style="flex:1;"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin: tool details (documents, warranty, purchase info, history). Opens on top of other screens. -->
+<div class="overlay" id="overlayTool">
+  <div class="sheet">
+    <div class="item-name" id="tdHead" style="font-size:17px;"></div>
+    <div class="wr-banner" id="tdWarranty"></div>
+
+    <h2 class="section"><span id="hTdInfo"></span> <button type="button" class="kb-btn" id="btnTdEdit" onclick="editToolInfo()"></button></h2>
+    <div id="tdInfo"></div>
+    <div id="tdInfoForm" class="hidden">
+      <label id="lblTdPurDate"></label><input type="date" id="tdPurDate">
+      <label id="lblTdVendor"></label><input type="text" id="tdVendor" class="plain" autocomplete="off">
+      <label id="lblTdPrice"></label><input type="number" id="tdPrice" class="plain" inputmode="decimal" min="0" step="0.01">
+      <label id="lblTdSerial"></label><input type="text" id="tdSerial" class="plain" autocomplete="off" autocapitalize="characters">
+      <label id="lblTdWarranty"></label><input type="date" id="tdWarrantyDate">
+      <label id="lblTdNotes"></label><textarea id="tdNotes"></textarea>
+      <div class="sheet-actions">
+        <button class="btn-cancel" id="btnTdCancel" onclick="cancelToolInfo()"></button>
+        <button class="btn-submit" id="btnTdSave" onclick="saveToolInfo()"></button>
+      </div>
+    </div>
+
+    <h2 class="section" id="hTdDocs"></h2>
+    <div id="tdDocs"></div>
+    <div class="add-doc">
+      <label id="lblTdDocType"></label>
+      <select id="tdDocType"></select>
+      <label id="lblTdDocTitle"></label>
+      <input type="text" id="tdDocTitle" class="plain" autocomplete="off">
+      <input type="file" id="tdDocFile" class="hidden" accept="image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="docFilePicked()">
+      <label for="tdDocFile" class="photo-btn" id="lblTdDocFile"></label>
+      <div class="rl-line" id="tdFileName"></div>
+      <button class="btn-submit" id="btnTdUpload" onclick="uploadToolDoc()" style="width:100%; margin-top:10px;"></button>
+    </div>
+
+    <h2 class="section" id="hTdHist"></h2>
+    <div id="tdHist"></div>
+
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnTdClose" onclick="$('overlayTool').classList.remove('show')" style="flex:1;"></button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -694,6 +763,16 @@ const T = {
     pinReq:"Solicitudes de PIN", pinReqAsked:"Pidió un PIN nuevo", resetPin:"🔑 Restablecer PIN", resetConfirm:"Toque otra vez para confirmar",
     people:"👥 Empleados / PINs", peopleTitle:"Empleados", peopleHint:"Restablecer da un PIN temporal. La persona elegirá su propio PIN al entrar.",
     pinReqPill:"Pidió PIN", pinTempPill:"PIN temporal",
+    tools:"🧰 Herramientas (detalles y documentos)", tlTitle:"Herramientas", details:"Detalles",
+    wrOk:"✅ Bajo garantía hasta", wrOff:"Garantía vencida el", wrNone:"Sin información de garantía — agréguela abajo", wrDaysLeft:"días restantes",
+    tdInfo:"Compra y garantía", edit:"Editar", purDate:"Fecha de compra", purVendor:"Dónde se compró", purPrice:"Precio de compra",
+    serial:"Número de serie", wrUntil:"Garantía hasta", repairsSoFar:"Reparaciones hasta ahora", ofPrice:"del precio", notesLbl:"Notas", saved:"Guardado.",
+    tdDocs:"Documentos", noDocs:"Todavía no hay documentos.", open:"Abrir", archive:"Archivar", archiveConfirm:"¿Seguro? Toque otra vez",
+    docType:"Tipo de documento", docTitle:"Nombre (opcional)", chooseFile:"📎 Elegir archivo o tomar foto", upload:"Subir documento",
+    pickFile:"Elija un archivo primero.", fileTooBig:"El archivo es muy grande (máximo 25 MB).", docSaved:"Documento guardado.",
+    dt_warranty:"Garantía", dt_receipt:"Recibo de compra", dt_manual:"Manual", dt_repair_invoice:"Factura de reparación", dt_photo:"Foto", dt_other:"Otro",
+    tdHist:"Historial completo", noHistory:"Sin movimientos todavía.", histOut:"Salió con", histIn:"Regresó", histCancelled:"Salida cancelada",
+    histRepair:"Reparación", histCheck:"Verificación",
     tempTitle:"PIN temporal", tempHint:"Déselo en persona. Al entrar con este PIN, la app le pedirá elegir su propio PIN."
   },
   en: {
@@ -790,6 +869,16 @@ const T = {
     pinReq:"PIN requests", pinReqAsked:"Asked for a new PIN", resetPin:"🔑 Reset PIN", resetConfirm:"Tap again to confirm",
     people:"👥 Employees / PINs", peopleTitle:"Employees", peopleHint:"Reset gives a temporary PIN. The person picks their own PIN when they log in.",
     pinReqPill:"Asked for PIN", pinTempPill:"Temporary PIN",
+    tools:"🧰 Tools (details & documents)", tlTitle:"Tools", details:"Details",
+    wrOk:"✅ Under warranty until", wrOff:"Warranty ended", wrNone:"No warranty info — add it below", wrDaysLeft:"days left",
+    tdInfo:"Purchase & warranty", edit:"Edit", purDate:"Purchase date", purVendor:"Bought from", purPrice:"Purchase price",
+    serial:"Serial number", wrUntil:"Warranty until", repairsSoFar:"Repairs so far", ofPrice:"of price", notesLbl:"Notes", saved:"Saved.",
+    tdDocs:"Documents", noDocs:"No documents yet.", open:"Open", archive:"Archive", archiveConfirm:"Sure? Tap again",
+    docType:"Document type", docTitle:"Name (optional)", chooseFile:"📎 Choose file or take photo", upload:"Upload document",
+    pickFile:"Choose a file first.", fileTooBig:"That file is too big (25 MB max).", docSaved:"Document saved.",
+    dt_warranty:"Warranty", dt_receipt:"Purchase receipt", dt_manual:"Manual", dt_repair_invoice:"Repair invoice", dt_photo:"Photo", dt_other:"Other",
+    tdHist:"Full history", noHistory:"No activity yet.", histOut:"Out with", histIn:"Returned", histCancelled:"Checkout cancelled",
+    histRepair:"Repair", histCheck:"Shelf check",
     tempTitle:"Temporary PIN", tempHint:"Give it to them in person. When they log in with it, the app asks them to choose their own PIN."
   }
 };
@@ -981,6 +1070,29 @@ function applyLang(){
   $('peopleHint').textContent = t('peopleHint');
   $('btnPeopleClose').textContent = t('close');
   $('tempTitle').textContent = t('tempTitle');
+  $('btnTools').textContent = t('tools');
+  $('tlTitle').textContent = t('tlTitle');
+  $('btnTlClose').textContent = t('close');
+  $('tlSearch').placeholder = t('itemHint');
+  $('hTdInfo').textContent = t('tdInfo');
+  $('btnTdEdit').textContent = t('edit');
+  $('lblTdPurDate').textContent = t('purDate');
+  $('lblTdVendor').textContent = t('purVendor');
+  $('lblTdPrice').textContent = t('purPrice') + ' ($)';
+  $('lblTdSerial').textContent = t('serial');
+  $('lblTdWarranty').textContent = t('wrUntil');
+  $('lblTdNotes').textContent = t('notesLbl');
+  $('btnTdCancel').textContent = t('cancel');
+  $('btnTdSave').textContent = t('save');
+  $('hTdDocs').textContent = t('tdDocs');
+  $('lblTdDocType').textContent = t('docType');
+  $('lblTdDocTitle').textContent = t('docTitle');
+  $('lblTdDocFile').textContent = t('chooseFile');
+  $('btnTdUpload').textContent = t('upload');
+  $('hTdHist').textContent = t('tdHist');
+  $('btnTdClose').textContent = t('close');
+  $('tdDocType').innerHTML = ['warranty','receipt','manual','repair_invoice','photo','other']
+    .map(d => '<option value="' + d + '">' + escapeHtml(t('dt_' + d)) + '</option>').join('');
   $('tempHint').textContent = t('tempHint');
   if(profile){ $('btnExport').classList.toggle('hidden', profile.role !== 'admin'); }
   if(profile){
@@ -1212,6 +1324,7 @@ function render(){
         div.insertAdjacentHTML('beforeend', '<div class="rl-line">↩ ' + t('stBack') + ' — ' + fmtDay(rp.back_on) +
           (rp.back_location ? ', ' + t('rlNow') + ' <b>' + escapeHtml(rp.back_location) + '</b>' : '') + '</div>');
       }
+      if(isAdmin()) div.appendChild(detailsButton(x.tool_code));
       if(isAdmin() && x.status === 'lost'){
         const fb = document.createElement('button');
         fb.className = 'tap-btn';
@@ -2195,6 +2308,7 @@ async function loadShopNames(){
 
 function setSendTool(x){
   sendTool = x;
+  showSendWarranty(x ? x.tool_code : null);
   const ch = $('sendChosen');
   if(x){
     ch.innerHTML = codeTag(x.tool_code) + ' <strong>' + escapeHtml(x.name_en) + '</strong><div class="sub">' + escapeHtml(x.location || '') + '</div>';
@@ -2347,6 +2461,7 @@ function repairCard(r){
     b.onclick = () => openBackRepair(r, null);
     div.appendChild(b);
   }
+  div.appendChild(detailsButton(r.tool_code));
   return div;
 }
 
@@ -2594,6 +2709,269 @@ async function openPeople(){
     div.appendChild(resetButton(p.id, p.full_name));
     el.appendChild(div);
   });
+}
+
+/* ---------- ADMIN: TOOL DETAILS (documents, warranty, purchase info, full history) ---------- */
+// Admin only. Crew never see this screen, and the database refuses these tables/files to crew.
+const DOCS_BUCKET = 'tool-docs';
+let tdTool = null;      // tool code shown in Tool Details
+let tdInfo = null;      // its purchase/warranty row
+
+async function viewFile(bucket, path){
+  const win = window.open('', '_blank');
+  const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, 600);
+  if(error || !data){ console.error(error); if(win) win.close(); toast(t('loadErr')); return; }
+  if(win){ win.location = data.signedUrl; } else { window.location.href = data.signedUrl; }
+}
+
+function fmtDayY(day){
+  if(!day) return '';
+  return new Date(day + 'T12:00:00Z').toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US',
+    { month:'short', day:'numeric', year:'numeric', timeZone:'UTC' });
+}
+
+function warrantyText(info){
+  if(!info || !info.warranty_until) return { cls:'wr-none', text: t('wrNone') };
+  const today = laToday();
+  if(info.warranty_until >= today){
+    return { cls:'wr-ok', text: t('wrOk') + ' ' + fmtDayY(info.warranty_until) + ' (' + daysBetween(today, info.warranty_until) + ' ' + t('wrDaysLeft') + ')' };
+  }
+  return { cls:'wr-off', text: t('wrOff') + ' ' + fmtDayY(info.warranty_until) };
+}
+
+function detailsButton(code){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'photo-link';
+  b.textContent = '📄 ' + t('details');
+  b.onclick = (e) => { e.stopPropagation(); openToolDetail(code); };
+  return b;
+}
+
+// Tool search (🧰 Tools button)
+function openToolsList(){
+  $('tlSearch').value = '';
+  renderToolsList();
+  $('overlayTools').classList.add('show');
+}
+function renderToolsList(){
+  const q = $('tlSearch').value.trim().toLowerCase();
+  const box = $('tlList');
+  box.innerHTML = '';
+  tools.filter(x => !q || x.tool_code.toLowerCase().includes(q) || x.name_en.toLowerCase().includes(q) ||
+      (x.name_es || '').toLowerCase().includes(q) || (x.location || '').toLowerCase().includes(q))
+    .slice(0, 60).forEach(x => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pick';
+      b.innerHTML = codeTag(x.tool_code) + escapeHtml(x.name_en) +
+        '<div class="sub">' + escapeHtml([x.location, x.status === 'available' ? '' : x.status].filter(Boolean).join(' — ')) + '</div>';
+      b.onclick = () => openToolDetail(x.tool_code);
+      box.appendChild(b);
+    });
+}
+
+async function openToolDetail(code){
+  tdTool = code;
+  const x = tools.find(tt => tt.tool_code === code) || { tool_code: code, name_en: '' };
+  $('tdHead').innerHTML = codeTag(code) + escapeHtml(x.name_en) +
+    '<div class="sub">📍 ' + escapeHtml(x.location || '—') + ' · ' + escapeHtml(x.status || '') + '</div>';
+  $('tdWarranty').className = 'wr-banner'; $('tdWarranty').textContent = '…';
+  $('tdInfo').innerHTML = ''; $('tdDocs').innerHTML = ''; $('tdHist').innerHTML = '<div class="empty">…</div>';
+  $('tdInfoForm').classList.add('hidden'); $('tdInfo').classList.remove('hidden'); $('btnTdEdit').classList.remove('hidden');
+  $('tdDocTitle').value = ''; $('tdDocFile').value = ''; $('tdFileName').textContent = '';
+  $('overlayTool').classList.add('show');
+
+  const [info, docs, outs, reps, checks] = await Promise.all([
+    sb.from('tool_admin_info').select('*').eq('tool_code', code).maybeSingle(),
+    sb.from('tool_documents').select('id,doc_type,title,file_path,file_size,mime_type,uploaded_at').eq('tool_code', code).is('archived_at', null).order('uploaded_at', { ascending:false }),
+    sb.from('checkouts').select('id,out_at,in_at,cancelled_at,condition,condition_note,photo_out_path,photo_in_path,returned_for_other,return_reason,' +
+        'owner:profiles!checkouts_user_id_fkey(full_name),checker:profiles!checkouts_checked_in_by_fkey(full_name)')
+      .eq('tool_code', code).order('out_at', { ascending:false }).limit(40),
+    sb.from('repairs').select('id,status,reported_at,reported_note,sent_to,sent_out_on,back_on,cost,work_done,fixed_at').eq('tool_code', code).order('reported_at', { ascending:false }),
+    sb.from('tool_checks').select('checked_at,result,note,who:profiles!tool_checks_checked_by_fkey(full_name)').eq('tool_code', code).order('checked_at', { ascending:false }).limit(20)
+  ]);
+  if(tdTool !== code) return;   // another tool was opened meanwhile
+  [info, docs, outs, reps, checks].forEach(r => { if(r.error) console.error(r.error); });
+  tdInfo = info.data || null;
+  renderToolInfo(reps.data || []);
+  renderToolDocs(docs.data || []);
+  renderToolHistory(outs.data || [], reps.data || [], checks.data || []);
+}
+
+function renderToolInfo(repairs){
+  const w = warrantyText(tdInfo);
+  $('tdWarranty').className = 'wr-banner ' + w.cls;
+  $('tdWarranty').textContent = w.text;
+  const i = tdInfo || {};
+  const repairCost = repairs.reduce((s, r) => s + (r.cost ? Number(r.cost) : 0), 0);
+  const rows = [
+    [t('purDate'), i.purchase_date ? fmtDayY(i.purchase_date) : ''],
+    [t('purVendor'), i.purchase_vendor || ''],
+    [t('purPrice'), i.purchase_price !== null && i.purchase_price !== undefined ? money(i.purchase_price) : ''],
+    [t('serial'), i.serial_number || ''],
+    [t('wrUntil'), i.warranty_until ? fmtDayY(i.warranty_until) : ''],
+    [t('repairsSoFar'), money(repairCost) + (i.purchase_price ? ' (' + Math.round(100 * repairCost / Number(i.purchase_price)) + '% ' + t('ofPrice') + ')' : '')],
+    [t('notesLbl'), i.notes || '']
+  ];
+  $('tdInfo').innerHTML = rows.map(([k, v]) =>
+    '<div class="rl-line"><b>' + escapeHtml(k) + ':</b> ' + (v ? escapeHtml(v) : '<span style="opacity:.6">—</span>') + '</div>').join('');
+}
+
+function editToolInfo(){
+  const i = tdInfo || {};
+  $('tdPurDate').value = i.purchase_date || '';
+  $('tdVendor').value = i.purchase_vendor || '';
+  $('tdPrice').value = i.purchase_price !== null && i.purchase_price !== undefined ? i.purchase_price : '';
+  $('tdSerial').value = i.serial_number || '';
+  $('tdWarrantyDate').value = i.warranty_until || '';
+  $('tdNotes').value = i.notes || '';
+  $('tdInfo').classList.add('hidden');
+  $('btnTdEdit').classList.add('hidden');
+  $('tdInfoForm').classList.remove('hidden');
+}
+
+function cancelToolInfo(){
+  $('tdInfoForm').classList.add('hidden');
+  $('tdInfo').classList.remove('hidden');
+  $('btnTdEdit').classList.remove('hidden');
+}
+
+async function saveToolInfo(){
+  const priceTxt = $('tdPrice').value.trim();
+  const price = priceTxt === '' ? null : Number(priceTxt);
+  if(price !== null && (isNaN(price) || price < 0)){ toast(t('errGeneric')); return; }
+  const row = {
+    tool_code: tdTool,
+    purchase_date: $('tdPurDate').value || null,
+    purchase_vendor: $('tdVendor').value.trim(),
+    purchase_price: price,
+    serial_number: $('tdSerial').value.trim(),
+    warranty_until: $('tdWarrantyDate').value || null,
+    notes: $('tdNotes').value.trim(),
+    updated_at: new Date().toISOString(),
+    updated_by: me.id
+  };
+  $('btnTdSave').disabled = true;
+  const { data, error } = await sb.from('tool_admin_info').upsert(row, { onConflict:'tool_code' }).select().maybeSingle();
+  $('btnTdSave').disabled = false;
+  if(error){ console.error(error); toast(t('errGeneric')); return; }
+  tdInfo = data || row;
+  cancelToolInfo();
+  const reps = await sb.from('repairs').select('cost').eq('tool_code', tdTool);
+  renderToolInfo(reps.data || []);
+  toast(t('saved'));
+}
+
+function docTypeText(dt){ return t('dt_' + dt) || dt; }
+
+function renderToolDocs(docs){
+  const el = $('tdDocs');
+  el.innerHTML = docs.length ? '' : '<div class="empty">' + t('noDocs') + '</div>';
+  docs.forEach(d => {
+    const div = document.createElement('div');
+    div.className = 'doc-row';
+    const kb = d.file_size ? (d.file_size > 1048576 ? (d.file_size / 1048576).toFixed(1) + ' MB' : Math.round(d.file_size / 1024) + ' KB') : '';
+    div.innerHTML = '<div class="doc-main"><div class="doc-title">' + escapeHtml(d.title || docTypeText(d.doc_type)) + '</div>' +
+      '<div class="rl-line">' + escapeHtml(docTypeText(d.doc_type)) + ' · ' + fmtDate(d.uploaded_at) + (kb ? ' · ' + kb : '') + '</div></div>';
+    const open = document.createElement('button');
+    open.type = 'button'; open.className = 'kb-btn'; open.textContent = t('open');
+    open.onclick = () => viewFile(DOCS_BUCKET, d.file_path);
+    const arch = document.createElement('button');
+    arch.type = 'button'; arch.className = 'kb-btn'; arch.textContent = t('archive');
+    let armed = false;
+    arch.onclick = async () => {
+      if(!armed){ armed = true; arch.textContent = t('archiveConfirm'); setTimeout(() => { armed = false; arch.textContent = t('archive'); }, 4000); return; }
+      const { error } = await sb.from('tool_documents').update({ archived_at: new Date().toISOString(), archived_by: me.id }).eq('id', d.id);
+      if(error){ console.error(error); toast(t('errGeneric')); return; }
+      div.remove();
+      if(!el.children.length) el.innerHTML = '<div class="empty">' + t('noDocs') + '</div>';
+    };
+    div.appendChild(open); div.appendChild(arch);
+    el.appendChild(div);
+  });
+}
+
+function docFilePicked(){
+  const f = $('tdDocFile').files && $('tdDocFile').files[0];
+  $('tdFileName').textContent = f ? f.name : '';
+  if(f && !$('tdDocTitle').value.trim()) $('tdDocTitle').value = f.name.replace(/\.[^.]+$/, '');
+}
+
+async function uploadToolDoc(){
+  const f = $('tdDocFile').files && $('tdDocFile').files[0];
+  if(!f){ toast(t('pickFile')); return; }
+  if(f.size > 25 * 1024 * 1024){ toast(t('fileTooBig')); return; }
+  const safe = f.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(-80);
+  const path = tdTool.replace(/[^A-Za-z0-9_-]/g, '_') + '/' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + safe;
+  $('btnTdUpload').disabled = true;
+  $('btnTdUpload').textContent = t('uploading');
+  const up = await sb.storage.from(DOCS_BUCKET).upload(path, f, { contentType: f.type || 'application/octet-stream', upsert:false });
+  let err = up.error;
+  if(!err){
+    const ins = await sb.from('tool_documents').insert({
+      tool_code: tdTool, doc_type: $('tdDocType').value, title: $('tdDocTitle').value.trim() || f.name,
+      file_path: path, file_size: f.size, mime_type: f.type || '', uploaded_by: me.id
+    });
+    err = ins.error;
+  }
+  $('btnTdUpload').disabled = false;
+  $('btnTdUpload').textContent = t('upload');
+  if(err){ console.error(err); toast(t('errGeneric')); return; }
+  $('tdDocTitle').value = ''; $('tdDocFile').value = ''; $('tdFileName').textContent = '';
+  toast(t('docSaved'));
+  const docs = await sb.from('tool_documents').select('id,doc_type,title,file_path,file_size,mime_type,uploaded_at').eq('tool_code', tdTool).is('archived_at', null).order('uploaded_at', { ascending:false });
+  renderToolDocs(docs.data || []);
+}
+
+function renderToolHistory(outs, reps, checks){
+  const ev = [];
+  outs.forEach(c => {
+    const who = c.owner ? c.owner.full_name : '?';
+    if(c.cancelled_at){ ev.push({ at:c.out_at, html:'↩ ' + t('histCancelled') + ' — ' + escapeHtml(who) }); return; }
+    ev.push({ at:c.out_at, html:'➡️ <b>' + t('histOut') + '</b> — ' + escapeHtml(who), photo:c.photo_out_path });
+    if(c.in_at){
+      const cond = c.condition === 'good' ? t('good') : (c.condition === 'broken' ? t('broken') : t('hasIssue'));
+      ev.push({ at:c.in_at, html:'⬅️ <b>' + t('histIn') + '</b> — ' + escapeHtml(c.checker ? c.checker.full_name : who) + ' · ' + cond +
+        (c.condition_note ? ': <em>' + escapeHtml(c.condition_note) + '</em>' : '') +
+        (c.returned_for_other ? ' <span class="photo-flag">' + escapeHtml(t('flagOther') + ': ' + (c.return_reason || '')) + '</span>' : ''), photo:c.photo_in_path });
+    }
+  });
+  reps.forEach(r => {
+    ev.push({ at:r.reported_at, html:'🔧 ' + t('histRepair') + (r.reported_note ? ': <em>' + escapeHtml(r.reported_note) + '</em>' : '') +
+      (r.sent_to ? ' → ' + escapeHtml(r.sent_to) : '') + (r.cost ? ' · ' + money(r.cost) : '') + (r.work_done ? ' · ' + escapeHtml(r.work_done) : '') +
+      ' · ' + (r.status === 'fixed' ? t('stFixed') : r.status === 'at_shop' ? t('stAtShop') : r.status === 'back' ? t('stBack') : t('stOpen')) });
+  });
+  const resText = { here:t('resHere'), broken:t('resBroken'), missing:t('resMissing'), other:t('resOther') };
+  checks.forEach(k => ev.push({ at:k.checked_at, html:'🔎 ' + t('histCheck') + ': ' + (resText[k.result] || k.result) +
+    (k.note ? ' — <em>' + escapeHtml(k.note) + '</em>' : '') + (k.who ? ' (' + escapeHtml(k.who.full_name) + ')' : '') }));
+  ev.sort((a, b) => (a.at < b.at ? 1 : -1));
+  const el = $('tdHist');
+  el.innerHTML = ev.length ? '' : '<div class="empty">' + t('noHistory') + '</div>';
+  ev.forEach(e => {
+    const div = document.createElement('div');
+    div.className = 'hist-row';
+    div.innerHTML = '<div class="rl-line">' + fmtDateTime(e.at) + '</div><div>' + e.html + '</div>';
+    if(e.photo){
+      const pb = document.createElement('button');
+      pb.type = 'button'; pb.className = 'photo-link'; pb.textContent = '📷 ' + t('viewPhotos');
+      pb.onclick = () => viewPhoto(e.photo);
+      div.appendChild(pb);
+    }
+    el.appendChild(div);
+  });
+}
+
+// Warranty line on the "Send out for repair" form
+async function showSendWarranty(code){
+  const el = $('sendWarranty');
+  el.className = 'hidden';
+  if(!code || !isAdmin()) return;
+  const { data } = await sb.from('tool_admin_info').select('warranty_until,purchase_vendor').eq('tool_code', code).maybeSingle();
+  if(!sendTool || sendTool.tool_code !== code) return;
+  const w = warrantyText(data);
+  el.className = 'wr-banner ' + w.cls;
+  el.innerHTML = escapeHtml(w.text) + (data && data.purchase_vendor ? ' · ' + escapeHtml(data.purchase_vendor) : '') + ' ';
+  el.appendChild(detailsButton(code));
 }
 
 /* ---------- FIX FORM (ADMIN) ---------- */

@@ -244,6 +244,7 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
   <div class="header-right">
     <div class="who" id="who"></div>
     <div>
+      <button class="hbtn hidden" id="acctBtn" onclick="openPinChange(false)">🔑</button>
       <button class="hbtn" id="langBtn" onclick="toggleLang()">EN</button>
       <button class="hbtn hidden" id="logoutBtn" onclick="logout()"></button>
     </div>
@@ -260,6 +261,7 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
     <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password">
     <button class="btn-submit" id="loginBtn" onclick="login()"></button>
     <div class="err" id="loginErr"></div>
+    <button type="button" class="link-btn" id="forgotBtn" onclick="openForgot()"></button>
   </div>
 
   <!-- APP -->
@@ -275,6 +277,8 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
     <div class="grid" id="stats"></div>
 
     <div id="adminTools" class="hidden">
+      <h2 class="section hidden" id="pinReqHead"><span id="hPinReq"></span> <span id="pinReqCount" class="badge"></span></h2>
+      <div id="pinReqList"></div>
       <h2 class="section"><span id="hReview"></span> <span id="reviewCount" class="badge" style="display:none;"></span></h2>
       <div id="reviewList"></div>
       <h2 class="section"><span id="hProb"></span> <span id="probCount" class="badge" style="display:none;"></span></h2>
@@ -282,6 +286,7 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
       <button class="admin-btn" id="btnPhotoReview" onclick="openPhotoReview()"></button>
       <button class="admin-btn" id="btnRepairLog" onclick="openRepairLog()"></button>
       <button class="admin-btn" id="btnVerify" onclick="openVerify()"></button>
+      <button class="admin-btn" id="btnPeople" onclick="openPeople()"></button>
     </div>
 
     <h2 class="section"><span id="hAttn"></span> <span id="attnCount" class="badge" style="display:none;"></span></h2>
@@ -499,6 +504,73 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
   </div>
 </div>
 
+<!-- Choose / change PIN -->
+<div class="overlay" id="overlayPin">
+  <div class="sheet">
+    <h3 id="pinTitle"></h3>
+    <div class="hint" id="pinHint"></div>
+    <div id="pinCurWrap">
+      <label id="lblPinCur"></label>
+      <input type="password" id="pinCur" inputmode="numeric" autocomplete="current-password">
+    </div>
+    <label id="lblPinNew"></label>
+    <input type="password" id="pinNew" inputmode="numeric" autocomplete="new-password">
+    <label id="lblPinNew2"></label>
+    <input type="password" id="pinNew2" inputmode="numeric" autocomplete="new-password">
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnPinCancel" onclick="pinCancel()"></button>
+      <button class="btn-submit" id="btnPinSave" onclick="savePin()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Forgot PIN (from the login screen) -->
+<div class="overlay" id="overlayForgot">
+  <div class="sheet">
+    <h3 id="forgotTitle"></h3>
+    <div id="forgotForm">
+      <div class="hint" id="forgotHint"></div>
+      <label id="lblForgotName"></label>
+      <input type="text" id="forgotName" autocomplete="username" autocapitalize="none" autocorrect="off">
+      <div class="sheet-actions">
+        <button class="btn-cancel" id="btnForgotCancel" onclick="$('overlayForgot').classList.remove('show')"></button>
+        <button class="btn-submit" id="btnForgotSend" onclick="sendForgot()"></button>
+      </div>
+    </div>
+    <div id="forgotDone" class="hidden">
+      <div class="other-box" id="forgotDoneText"></div>
+      <div class="sheet-actions">
+        <button class="btn-submit" id="btnForgotOk" onclick="$('overlayForgot').classList.remove('show')" style="flex:1;">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Admin: employees / reset PIN -->
+<div class="overlay" id="overlayPeople">
+  <div class="sheet">
+    <h3 id="peopleTitle"></h3>
+    <div class="hint" id="peopleHint"></div>
+    <div id="peopleList"></div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="btnPeopleClose" onclick="closeAll()" style="flex:1;"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin: temporary PIN result -->
+<div class="overlay" id="overlayTemp">
+  <div class="sheet">
+    <h3 id="tempTitle"></h3>
+    <div class="item-name" id="tempName" style="font-size:18px;"></div>
+    <div id="tempPin" style="font-size:44px; font-weight:bold; letter-spacing:8px; text-align:center; margin:16px 0; font-family:Consolas,monospace;"></div>
+    <div class="hint" id="tempHint"></div>
+    <div class="sheet-actions">
+      <button class="btn-submit" id="btnTempOk" onclick="$('overlayTemp').classList.remove('show')" style="flex:1;">OK</button>
+    </div>
+  </div>
+</div>
+
 <!-- Admin: photo review -->
 <div class="overlay" id="overlayReview">
   <div class="sheet">
@@ -603,7 +675,20 @@ const T = {
     vfSave:"Guardar", vfSaved:"Guardado.", vfIdle:"días sin uso", vfNever:"Nunca se ha sacado",
     vfLastOut:"Última vez afuera", vfLastCheck:"Última verificación", vfDue:"por verificar",
     resHere:"sigue aquí", resBroken:"rota", resMissing:"falta", resOther:"otro",
-    lost:"FALTA", foundIt:"✅ Apareció", foundDone:"Marcada como encontrada."
+    lost:"FALTA", foundIt:"✅ Apareció", foundDone:"Marcada como encontrada.",
+    pinTitle:"Cambiar mi PIN", pinForcedTitle:"Elija su nuevo PIN",
+    pinForcedHint:"Entró con un PIN temporal. Elija su propio PIN de 6 números. Nadie más lo sabrá.",
+    pinHint:"Su PIN debe tener 6 números.", pwHint:"Su contraseña debe tener al menos 6 caracteres.",
+    lblPinCur:"PIN actual", lblPinNew:"PIN nuevo (6 números)", lblPinNew2:"Escriba el PIN nuevo otra vez",
+    pinNeedCurrent:"Escriba su PIN actual.", pinRule:"El PIN debe tener exactamente 6 números.", pwRule:"Use al menos 6 caracteres.",
+    pinMismatch:"Los PIN nuevos no coinciden.", pinSame:"Elija un PIN diferente al anterior.", pinWrongCurrent:"El PIN actual no es correcto.",
+    pinSaved:"PIN guardado. Úselo la próxima vez que entre.",
+    forgot:"¿Olvidó su PIN?", forgotTitle:"¿Olvidó su PIN?", forgotHint:"Escriba su nombre. El administrador recibirá la solicitud y le dará un PIN temporal.",
+    forgotDone:"Solicitud enviada. Pídale al administrador su PIN temporal. Al entrar, elegirá su propio PIN nuevo.",
+    pinReq:"Solicitudes de PIN", pinReqAsked:"Pidió un PIN nuevo", resetPin:"🔑 Restablecer PIN", resetConfirm:"Toque otra vez para confirmar",
+    people:"👥 Empleados / PINs", peopleTitle:"Empleados", peopleHint:"Restablecer da un PIN temporal. La persona elegirá su propio PIN al entrar.",
+    pinReqPill:"Pidió PIN", pinTempPill:"PIN temporal",
+    tempTitle:"PIN temporal", tempHint:"Déselo en persona. Al entrar con este PIN, la app le pedirá elegir su propio PIN."
   },
   en: {
     tagline:"Log what goes out, log what comes back, with condition and date.",
@@ -686,7 +771,20 @@ const T = {
     vfSave:"Save", vfSaved:"Saved.", vfIdle:"days unused", vfNever:"Never checked out",
     vfLastOut:"Last out", vfLastCheck:"Last checked", vfDue:"to verify",
     resHere:"still here", resBroken:"broken", resMissing:"missing", resOther:"other",
-    lost:"MISSING", foundIt:"✅ Found it", foundDone:"Marked as found."
+    lost:"MISSING", foundIt:"✅ Found it", foundDone:"Marked as found.",
+    pinTitle:"Change my PIN", pinForcedTitle:"Choose your new PIN",
+    pinForcedHint:"You logged in with a temporary PIN. Choose your own 6-digit PIN. Nobody else will know it.",
+    pinHint:"Your PIN must be 6 digits.", pwHint:"Your password must be at least 6 characters.",
+    lblPinCur:"Current PIN", lblPinNew:"New PIN (6 digits)", lblPinNew2:"Type the new PIN again",
+    pinNeedCurrent:"Type your current PIN.", pinRule:"The PIN must be exactly 6 digits.", pwRule:"Use at least 6 characters.",
+    pinMismatch:"The new PINs don't match.", pinSame:"Choose a PIN different from the old one.", pinWrongCurrent:"The current PIN isn't right.",
+    pinSaved:"PIN saved. Use it next time you log in.",
+    forgot:"Forgot your PIN?", forgotTitle:"Forgot your PIN?", forgotHint:"Type your name. The admin will get the request and give you a temporary PIN.",
+    forgotDone:"Request sent. Ask the admin for your temporary PIN. When you log in, you'll choose your own new PIN.",
+    pinReq:"PIN requests", pinReqAsked:"Asked for a new PIN", resetPin:"🔑 Reset PIN", resetConfirm:"Tap again to confirm",
+    people:"👥 Employees / PINs", peopleTitle:"Employees", peopleHint:"Reset gives a temporary PIN. The person picks their own PIN when they log in.",
+    pinReqPill:"Asked for PIN", pinTempPill:"Temporary PIN",
+    tempTitle:"Temporary PIN", tempHint:"Give it to them in person. When they log in with it, the app asks them to choose their own PIN."
   }
 };
 
@@ -860,6 +958,24 @@ function applyLang(){
   $('vfTitle').textContent = t('vfTitle');
   $('lblVfAll').textContent = t('vfAll');
   $('btnVfClose').textContent = t('close');
+  $('forgotBtn').textContent = t('forgot');
+  $('forgotTitle').textContent = t('forgotTitle');
+  $('forgotHint').textContent = t('forgotHint');
+  $('lblForgotName').textContent = t('name');
+  $('btnForgotCancel').textContent = t('cancel');
+  $('btnForgotSend').textContent = t('send');
+  $('forgotDoneText').textContent = t('forgotDone');
+  $('lblPinCur').textContent = isAdmin() ? t('password') : t('lblPinCur');
+  $('lblPinNew').textContent = isAdmin() ? t('password') + ' (2)' : t('lblPinNew');
+  $('lblPinNew2').textContent = t('lblPinNew2');
+  $('btnPinSave').textContent = t('save');
+  $('hPinReq').textContent = t('pinReq');
+  $('btnPeople').textContent = t('people');
+  $('peopleTitle').textContent = t('peopleTitle');
+  $('peopleHint').textContent = t('peopleHint');
+  $('btnPeopleClose').textContent = t('close');
+  $('tempTitle').textContent = t('tempTitle');
+  $('tempHint').textContent = t('tempHint');
   if(profile){ $('btnExport').classList.toggle('hidden', profile.role !== 'admin'); }
   if(profile){
     $('who').textContent = t('hello') + ', ' + profile.full_name + (profile.role === 'admin' ? ' (' + t('admin') + ')' : '');
@@ -889,6 +1005,7 @@ async function login(){
   if(!name.trim() || !pin){ err.textContent = t('badLogin'); err.style.display = 'block'; return; }
 
   const { error } = await sb.auth.signInWithPassword({ email: emailFor(name), password: pin });
+  lastLoginPin = error ? '' : pin;
   if(error){
     console.error(error);
     err.textContent = t('badLogin');
@@ -905,7 +1022,7 @@ async function showApp(){
   me = user;
 
   const { data, error } = await sb.from('profiles')
-    .select('full_name,role,language,active').eq('id', user.id).maybeSingle();
+    .select('full_name,role,language,active,must_change_pin').eq('id', user.id).maybeSingle();
   if(error || !data || !data.active){
     console.error(error);
     await sb.auth.signOut();
@@ -917,11 +1034,13 @@ async function showApp(){
   $('loginView').classList.add('hidden');
   $('appView').classList.remove('hidden');
   $('logoutBtn').classList.remove('hidden');
+  $('acctBtn').classList.remove('hidden');
   $('pinInput').value = '';
   applyLang();
   await loadAll();
   clearInterval(refreshTimer);
   refreshTimer = setInterval(loadAll, 30000);
+  if(profile.must_change_pin) openPinChange(true);
 }
 
 async function logout(){
@@ -931,6 +1050,7 @@ async function logout(){
   $('appView').classList.add('hidden');
   $('loginView').classList.remove('hidden');
   $('logoutBtn').classList.add('hidden');
+  $('acctBtn').classList.add('hidden');
   $('who').textContent = '';
   closeAll();
 }
@@ -979,6 +1099,7 @@ async function loadAll(){
     if(r.key === 'idle_days'){ const v = parseInt(r.value, 10); if(v > 0) idleDays = v; }
   });
   pendingReviews = reviewRes.data || [];
+  await loadPinRequests();
   openProblems = probRes.data || [];
   if(verifyRes.error) console.error(verifyRes.error);
   verifyIdle = verifyRes.data || [];
@@ -1211,6 +1332,7 @@ function render(){
     });
     $('btnPhotoReview').textContent = t('photoReviewBtn') + (photoReviewCount ? ' (' + photoReviewCount + ')' : '');
     $('btnVerify').textContent = t('verifyBtn') + (verifyCount ? ' (' + verifyCount + ')' : '');
+    renderPinRequests();
     const pc = $('probCount');
     pc.style.display = openProblems.length ? 'inline-block' : 'none';
     pc.textContent = openProblems.length;
@@ -1458,6 +1580,8 @@ function closeAll(){
   $('overlayBack').classList.remove('show');
   $('overlayRepairs').classList.remove('show');
   $('overlayVerify').classList.remove('show');
+  $('overlayPeople').classList.remove('show');
+  if(!pinForced) $('overlayPin').classList.remove('show');
   closeCamera();
 }
 
@@ -2321,6 +2445,149 @@ async function saveVerify(toolCode, result, note, cardEl){
   }
   toast(cardEl ? t('vfSaved') : t('foundDone'));
   await loadAll();
+}
+
+/* ---------- PINS: choose / change / forgot / admin reset ---------- */
+// Crew choose their own 6-digit PIN. After an admin reset (temporary PIN) the app makes them
+// pick a new one before they can do anything else. Admin passwords may contain letters.
+let pinForced = false;
+let lastLoginPin = '';
+
+function pinRuleOk(v){ return isAdmin() ? v.length >= 6 : /^\d{6}$/.test(v); }
+
+function openPinChange(forced){
+  pinForced = !!forced;
+  $('pinTitle').textContent = forced ? t('pinForcedTitle') : t('pinTitle');
+  $('pinHint').textContent = forced ? t('pinForcedHint') : (isAdmin() ? t('pwHint') : t('pinHint'));
+  $('pinCurWrap').classList.toggle('hidden', !!forced);
+  ['pinCur','pinNew','pinNew2'].forEach(id => {
+    $(id).value = '';
+    $(id).setAttribute('inputmode', isAdmin() ? 'text' : 'numeric');
+  });
+  $('btnPinCancel').textContent = forced ? t('logout') : t('cancel');
+  $('btnPinSave').disabled = false;
+  $('overlayPin').classList.add('show');
+}
+
+async function savePin(){
+  const cur = $('pinCur').value, nw = $('pinNew').value, nw2 = $('pinNew2').value;
+  if(!pinForced && !cur){ toast(t('pinNeedCurrent')); return; }
+  if(!pinRuleOk(nw)){ toast(isAdmin() ? t('pwRule') : t('pinRule')); return; }
+  if(nw !== nw2){ toast(t('pinMismatch')); return; }
+  if((pinForced && lastLoginPin && nw === lastLoginPin) || (!pinForced && nw === cur)){ toast(t('pinSame')); return; }
+  $('btnPinSave').disabled = true;
+  if(!pinForced){
+    // Confirm the current PIN before changing it
+    const { error: e1 } = await sb.auth.signInWithPassword({ email: me.email, password: cur });
+    if(e1){ $('btnPinSave').disabled = false; toast(t('pinWrongCurrent')); return; }
+  }
+  const { error } = await sb.auth.updateUser({ password: nw });
+  if(error){
+    console.error(error);
+    $('btnPinSave').disabled = false;
+    toast((error.message || '').toLowerCase().includes('different') ? t('pinSame') : t('errGeneric'));
+    return;
+  }
+  await sb.rpc('pin_changed');
+  if(profile) profile.must_change_pin = false;
+  pinForced = false;
+  lastLoginPin = '';
+  $('btnPinSave').disabled = false;
+  $('overlayPin').classList.remove('show');
+  toast(t('pinSaved'));
+}
+
+function pinCancel(){
+  if(pinForced){ pinForced = false; $('overlayPin').classList.remove('show'); logout(); return; }
+  $('overlayPin').classList.remove('show');
+}
+
+function openForgot(){
+  $('forgotName').value = $('nameInput').value.includes('@') ? '' : $('nameInput').value;
+  $('forgotDone').classList.add('hidden');
+  $('forgotForm').classList.remove('hidden');
+  $('overlayForgot').classList.add('show');
+}
+
+async function sendForgot(){
+  const n = $('forgotName').value.trim();
+  if(!n){ toast(t('badLogin')); return; }
+  $('btnForgotSend').disabled = true;
+  const { error } = await sb.rpc('request_pin_reset', { p_name: n });
+  $('btnForgotSend').disabled = false;
+  if(error){ console.error(error); toast(t('errGeneric')); return; }
+  // Same answer whether or not the name exists
+  $('forgotForm').classList.add('hidden');
+  $('forgotDone').classList.remove('hidden');
+}
+
+/* Admin: open PIN requests and the employee list */
+let pinRequests = [];
+
+async function loadPinRequests(){
+  if(!isAdmin()){ pinRequests = []; return; }
+  const { data, error } = await sb.from('pin_reset_requests')
+    .select('id,requested_at,profile_id,person:profiles!pin_reset_requests_profile_id_fkey(full_name)')
+    .eq('status', 'pending').order('requested_at', { ascending:true });
+  if(error){ console.error(error); return; }
+  pinRequests = data || [];
+}
+
+function renderPinRequests(){
+  const box = $('pinReqList');
+  const head = $('pinReqHead');
+  if(!isAdmin() || !pinRequests.length){ box.innerHTML = ''; head.classList.add('hidden'); return; }
+  head.classList.remove('hidden');
+  $('pinReqCount').textContent = pinRequests.length;
+  box.innerHTML = '';
+  pinRequests.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'card review';
+    div.innerHTML = '<div class="item-name">🔑 ' + escapeHtml(r.person ? r.person.full_name : '?') + '</div>' +
+      '<div class="meta">' + t('pinReqAsked') + ' ' + fmtDateTime(r.requested_at) + '</div>';
+    div.appendChild(resetButton(r.profile_id, r.person ? r.person.full_name : ''));
+    box.appendChild(div);
+  });
+}
+
+function resetButton(userId, name){
+  const b = document.createElement('button');
+  b.className = 'tap-btn';
+  b.textContent = t('resetPin');
+  let armed = false;
+  b.onclick = async () => {
+    if(!armed){ armed = true; b.textContent = t('resetConfirm'); setTimeout(() => { armed = false; b.textContent = t('resetPin'); }, 4000); return; }
+    b.disabled = true;
+    const { data, error } = await sb.functions.invoke('reset-pin', { body: { user_id: userId } });
+    b.disabled = false; armed = false; b.textContent = t('resetPin');
+    if(error || !data || !data.pin){ console.error(error, data); toast(t('errGeneric')); return; }
+    $('tempName').textContent = data.name || name;
+    $('tempPin').textContent = data.pin;
+    $('overlayPeople').classList.remove('show');
+    $('overlayTemp').classList.add('show');
+    await loadPinRequests();
+    renderPinRequests();
+  };
+  return b;
+}
+
+async function openPeople(){
+  $('peopleList').innerHTML = '<div class="empty">…</div>';
+  $('overlayPeople').classList.add('show');
+  const { data, error } = await sb.from('profiles').select('id,full_name,role,active,must_change_pin').order('full_name');
+  if(error){ console.error(error); $('peopleList').innerHTML = ''; toast(t('loadErr')); return; }
+  const el = $('peopleList');
+  el.innerHTML = '';
+  (data || []).filter(p => p.role !== 'admin' && p.active).forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    const pending = pinRequests.some(r => r.profile_id === p.id);
+    div.innerHTML = '<div class="row-top"><div class="item-name">' + escapeHtml(p.full_name) + '</div>' +
+      (pending ? '<span class="pill pill-issue">' + t('pinReqPill') + '</span>' :
+       (p.must_change_pin ? '<span class="pill pill-due">' + t('pinTempPill') + '</span>' : '')) + '</div>';
+    div.appendChild(resetButton(p.id, p.full_name));
+    el.appendChild(div);
+  });
 }
 
 /* ---------- FIX FORM (ADMIN) ---------- */

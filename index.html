@@ -143,7 +143,7 @@ h2.section::before{content:""; width:4px; height:16px; border-radius:2px; backgr
 .overlay.show{display:flex;}
 .sheet{
   background:var(--card); width:100%; max-width:640px; border-radius:20px 20px 0 0; border-top:5px solid var(--orange);
-  padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px)); max-height:calc(var(--vvh, 100dvh) - 16px); overflow-y:auto;
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px)); max-height:calc(var(--vvh, 100dvh) - 16px - var(--homegap, 0px)); overflow-y:auto;
   overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
 }
 /* Title row that stays at the top while the list scrolls, with an X to close */
@@ -276,6 +276,50 @@ input[type=text].plain, #sendWhere, #backLoc, #backCost, #sendSearch{width:100%;
 .hist-row{padding:8px 0; border-bottom:1px solid var(--border); font-size:14px;}
 select{width:100%; padding:12px; border:1px solid var(--border); border-radius:8px; font-size:16px; background:var(--bg); color:var(--text); font-family:inherit;}
 #tdVendor, #tdPrice, #tdSerial, #tdDocTitle, #tlSearch{width:100%; padding:12px; border:1px solid var(--border); border-radius:8px; font-size:16px; background:var(--bg); color:var(--text); font-family:inherit;}
+/* Logo = home button; top-right menu */
+/* While a pop-up is open, a small logo stays above it so tapping it always goes back to the main page */
+#homeFab{position:fixed; top:calc(var(--vvtop, 0px) + 8px + env(safe-area-inset-top,0px)); left:6px; z-index:65; display:none;
+  background:var(--navy); border:none; border-radius:14px; padding:6px 10px; box-shadow:0 4px 14px rgba(0,0,0,.3); cursor:pointer;}
+#homeFab img{height:72px; width:auto; display:block;}
+body.pop-open #homeFab{display:block;}
+body.pop-open{--homegap:94px;}
+body.pop-open.kb-open #homeFab{display:none;}
+body.pop-open.kb-open{--homegap:0px;}
+.logo-btn{background:none; border:none; padding:0; margin:0; cursor:pointer; border-radius:10px; -webkit-tap-highlight-color:transparent;}
+.logo-btn:active{transform:scale(.97);}
+.menu-btn{font-size:16px; padding:5px 12px;}
+.menu-item{display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:16px 14px; margin-top:8px; border-radius:14px;
+  border:1px solid var(--border); background:var(--card); color:var(--text); font-size:16px; font-weight:700; box-shadow:var(--shadow);}
+.menu-item .mi-ic{font-size:22px; width:30px; text-align:center;}
+.menu-item .mi-sub{display:block; font-size:12px; font-weight:500; color:var(--sub); margin-top:2px;}
+/* Tool pictures */
+.with-pic{display:flex; align-items:center; gap:10px; min-width:0;}
+.with-pic > div{min-width:0;}
+.tool-pic{flex-shrink:0; width:52px; height:52px; border-radius:12px; background:var(--soft); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center; font-size:24px; overflow:hidden; padding:0;}
+.tool-pic img{width:100%; height:100%; object-fit:cover; display:block;}
+button.tool-pic{cursor:zoom-in;}
+.pick .with-pic .tool-pic{width:56px; height:56px;}
+.td-pic{display:flex; gap:12px; align-items:center; margin:12px 0 4px;}
+.td-pic .tool-pic{width:96px; height:96px; font-size:40px; border-radius:14px;}
+.td-pic .photo-btn{margin:0; padding:12px 8px; font-size:14px;}
+/* Jobs */
+.job-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;}
+.job-btn{padding:14px 10px; border-radius:12px; border:2px solid var(--border); background:var(--card); color:var(--text);
+  font-size:15px; font-weight:700; text-align:left; line-height:1.25; box-shadow:var(--shadow);}
+.job-btn .jb-co{display:block; font-size:11px; font-weight:600; color:var(--sub); margin-top:3px;}
+.job-btn.sel{border-color:var(--orange); background:rgba(249,122,43,.12);}
+.job-btn.add{border-style:dashed; color:var(--orange-ink); box-shadow:none; background:transparent; text-align:center;}
+.co-tag{display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:20px; margin-left:6px; vertical-align:middle;}
+.co-sinai{background:var(--accent); color:var(--navy);}
+.co-aim_higher{background:var(--orange); color:var(--navy);}
+.co-shop{background:var(--soft); color:var(--sub); border:1px solid var(--border);}
+.co-row{display:flex; gap:8px; margin-top:6px;}
+.co-row button{flex:1; padding:14px 6px; border-radius:12px; border:2px solid var(--border); background:var(--card); color:var(--text); font-weight:800; font-size:15px;}
+.co-row button.sel-sinai{border-color:#BDB923; background:var(--accent); color:var(--navy);}
+.co-row button.sel-aim_higher{border-color:#C95A14; background:var(--orange); color:var(--navy);}
+.job-warn{margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--issue-bg); border:1px solid var(--issue); font-size:13px;}
+#jobName, #jobAddr{width:100%; padding:12px; border:1px solid var(--border); border-radius:10px; font-size:16px; background:var(--bg); color:var(--text); font-family:inherit;}
 .admin-btn{width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--border); border-left:5px solid var(--navy); background:var(--card); color:var(--text); font-weight:700; font-size:14px; margin-top:8px; text-align:left; box-shadow:var(--shadow);}
 @media (prefers-color-scheme: dark){ .admin-btn{border-left-color:var(--orange);} .btn-submit{background:#2E4577;} .stat.s-bad .n, .stat.s-late .n{color:#FF7D70;} }
 </style>
@@ -284,11 +328,11 @@ select{width:100%; padding:12px; border:1px solid var(--border); border-radius:8
 
 <header class="brand-header">
   <div class="hdr-top">
-    <img class="brand-logo" src="icons/logo-navy.png" alt="Sinai · Aim Higher Construction">
+    <button type="button" class="logo-btn" onclick="goHome()" aria-label="Home"><img class="brand-logo" src="icons/logo-navy.png" alt="Sinai · Aim Higher Construction"></button>
     <div class="header-right">
       <div class="who" id="who"></div>
       <div>
-        <button class="hbtn hidden" id="acctBtn" onclick="openPinChange(false)">🔑</button>
+        <button class="hbtn menu-btn hidden" id="acctBtn" onclick="openMenu()" aria-label="Menu">☰</button>
         <button class="hbtn" id="langBtn" onclick="toggleLang()">EN</button>
         <button class="hbtn hidden" id="logoutBtn" onclick="logout()"></button>
       </div>
@@ -368,6 +412,9 @@ select{width:100%; padding:12px; border:1px solid var(--border); border-radius:8
     <input type="file" id="outPhoto" class="hidden" accept="image/*" onchange="photoPicked('out')">
     <button type="button" class="photo-btn" id="btnPhotoOut" onclick="openCamera('out')"></button>
     <img id="outPreview" class="photo-preview hidden" alt="">
+
+    <label id="lblJob"></label>
+    <div class="job-grid" id="jobPicks"></div>
 
     <label id="lblNotes"></label>
     <textarea id="outNotes"></textarea>
@@ -654,6 +701,14 @@ select{width:100%; padding:12px; border:1px solid var(--border); border-radius:8
 <div class="overlay" id="overlayTool">
   <div class="sheet">
     <div class="item-name" id="tdHead" style="font-size:17px;"></div>
+    <div class="td-pic">
+      <span id="tdPic"></span>
+      <div style="flex:1; min-width:0;">
+        <input type="file" id="tdPicFile" class="hidden" accept="image/*" onchange="toolPicPicked()">
+        <label for="tdPicFile" class="photo-btn" id="lblTdPic"></label>
+        <div class="hint" id="tdPicHint"></div>
+      </div>
+    </div>
     <div class="wr-banner" id="tdWarranty"></div>
 
     <h2 class="section"><span id="hTdInfo"></span> <button type="button" class="kb-btn" id="btnTdEdit" onclick="editToolInfo()"></button></h2>
@@ -694,6 +749,47 @@ select{width:100%; padding:12px; border:1px solid var(--border); border-radius:8
 </div>
 
 <div id="toast"></div>
+
+<button type="button" id="homeFab" onclick="goHome()" aria-label="Home"><img src="icons/logo-navy.png" alt="Sinai · Aim Higher Construction"></button>
+
+<!-- Menu (top right) -->
+<div class="overlay" id="overlayMenu">
+  <div class="sheet">
+    <h3 id="menuTitle"></h3>
+    <button class="menu-item" onclick="closeMenuThen(openJobs)"><span class="mi-ic">🏗️</span><span><span id="miJobs"></span><span class="mi-sub" id="miJobsSub"></span></span></button>
+    <button class="menu-item" onclick="closeMenuThen(() => openPinChange(false))"><span class="mi-ic">🔑</span><span id="miPin"></span></button>
+    <button class="menu-item" onclick="closeMenuThen(openFullLog)"><span class="mi-ic">📋</span><span id="miLog"></span></button>
+    <div class="sheet-actions"><button class="btn-cancel" style="flex:1" id="btnMenuClose" onclick="$('overlayMenu').classList.remove('show')"></button></div>
+  </div>
+</div>
+
+<!-- Jobs -->
+<div class="overlay" id="overlayJobs">
+  <div class="sheet">
+    <h3 id="jobsTitle"></h3>
+    <div class="hint" id="jobsHint"></div>
+    <div id="jobsList"></div>
+    <button type="button" class="photo-btn" id="btnNewJob" onclick="showJobForm(true)"></button>
+    <div id="jobForm" class="hidden">
+      <label id="lblJobName"></label>
+      <input type="text" id="jobName" autocomplete="off" maxlength="80">
+      <label id="lblJobCo"></label>
+      <div class="co-row">
+        <button type="button" id="coSinai" onclick="pickCompany('sinai')">Sinai</button>
+        <button type="button" id="coAim" onclick="pickCompany('aim_higher')">Aim Higher</button>
+      </div>
+      <label id="lblJobAddr"></label>
+      <input type="text" id="jobAddr" autocomplete="off" maxlength="200">
+      <div class="sheet-actions">
+        <button class="btn-cancel" id="btnJobFormCancel" onclick="showJobForm(false)"></button>
+        <button class="btn-submit" id="btnJobSave" onclick="saveJob()"></button>
+      </div>
+    </div>
+    <button type="button" class="link-btn" id="btnClosedJobs" onclick="toggleClosedJobs()"></button>
+    <div id="closedJobsList" class="hidden"></div>
+    <div class="sheet-actions"><button class="btn-cancel" style="flex:1" id="btnJobsClose" onclick="closeJobs()"></button></div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -808,7 +904,19 @@ const T = {
     dt_warranty:"Garantía", dt_receipt:"Recibo de compra", dt_manual:"Manual", dt_repair_invoice:"Factura de reparación", dt_photo:"Foto", dt_other:"Otro",
     tdHist:"Historial completo", noHistory:"Sin movimientos todavía.", histOut:"Salió con", histIn:"Regresó", histCancelled:"Salida cancelada",
     histRepair:"Reparación", histCheck:"Verificación",
-    tempTitle:"PIN temporal", tempHint:"Déselo en persona. Al entrar con este PIN, la app le pedirá elegir su propio PIN."
+    tempTitle:"PIN temporal", tempHint:"Déselo en persona. Al entrar con este PIN, la app le pedirá elegir su propio PIN.",
+    menu:"Menú", miJobs:"Trabajos", miJobsSub:"Agregar o cerrar trabajos", miPin:"Cambiar mi PIN", miLog:"Historial completo",
+    jobsTitle:"Trabajos activos", jobsHint:"Las herramientas que salen se anotan a uno de estos trabajos.",
+    newJob:"+ Nuevo trabajo", jobName:"Nombre del trabajo", jobCo:"Compañía", jobAddr:"Dirección (opcional)", saveJob:"Guardar trabajo",
+    jobLbl:"Trabajo (obligatorio)", shop:"Taller / Yarda", noJobs:"Todavía no hay trabajos. Agregue uno.",
+    toolsAtJob:"herramientas afuera", oneToolAtJob:"herramienta afuera", closeJob:"Cerrar trabajo", closeSure:"¿Seguro? Toque otra vez",
+    closeWithTools:"Todavía hay herramientas en este trabajo:", closeAnyway:"Cerrar de todos modos", reopen:"Reabrir",
+    closedJobs:"Ver trabajos cerrados", hideClosed:"Ocultar trabajos cerrados", noClosed:"No hay trabajos cerrados.",
+    jobSaved:"Trabajo agregado.", jobClosedOk:"Trabajo cerrado.", jobReopened:"Trabajo reabierto.",
+    jobExists:"Ya hay un trabajo abierto con ese nombre.", needJobName:"Escriba el nombre del trabajo.", needCompany:"Elija Sinai o Aim Higher.",
+    needJob:"Elija el trabajo.", jobClosedErr:"Ese trabajo ya se cerró. Elija otro.", closedOn:"Cerrado",
+    picAdd:"📷 Agregar foto", picChange:"📷 Cambiar foto", picHintAll:"Esta foto se muestra para todas las herramientas llamadas",
+    picAuto:"Foto tomada de una salida.", picNone:"Sin foto todavía. La primera salida la llenará sola.", picSaved:"Foto guardada."
   },
   en: {
     tagline:"Log what goes out, log what comes back, with condition and date.",
@@ -914,7 +1022,19 @@ const T = {
     dt_warranty:"Warranty", dt_receipt:"Purchase receipt", dt_manual:"Manual", dt_repair_invoice:"Repair invoice", dt_photo:"Photo", dt_other:"Other",
     tdHist:"Full history", noHistory:"No activity yet.", histOut:"Out with", histIn:"Returned", histCancelled:"Checkout cancelled",
     histRepair:"Repair", histCheck:"Shelf check",
-    tempTitle:"Temporary PIN", tempHint:"Give it to them in person. When they log in with it, the app asks them to choose their own PIN."
+    tempTitle:"Temporary PIN", tempHint:"Give it to them in person. When they log in with it, the app asks them to choose their own PIN.",
+    menu:"Menu", miJobs:"Jobs", miJobsSub:"Add or close jobs", miPin:"Change my PIN", miLog:"Full history",
+    jobsTitle:"Active jobs", jobsHint:"Tools that go out are logged to one of these jobs.",
+    newJob:"+ New job", jobName:"Job name", jobCo:"Company", jobAddr:"Address (optional)", saveJob:"Save job",
+    jobLbl:"Job (required)", shop:"Shop / Yard", noJobs:"No jobs yet. Add one.",
+    toolsAtJob:"tools out", oneToolAtJob:"tool out", closeJob:"Close job", closeSure:"Sure? Tap again",
+    closeWithTools:"These tools are still out on this job:", closeAnyway:"Close anyway", reopen:"Reopen",
+    closedJobs:"Show closed jobs", hideClosed:"Hide closed jobs", noClosed:"No closed jobs.",
+    jobSaved:"Job added.", jobClosedOk:"Job closed.", jobReopened:"Job reopened.",
+    jobExists:"There's already an open job with that name.", needJobName:"Type the job name.", needCompany:"Pick Sinai or Aim Higher.",
+    needJob:"Pick the job.", jobClosedErr:"That job was closed. Pick another.", closedOn:"Closed",
+    picAdd:"📷 Add picture", picChange:"📷 Change picture", picHintAll:"This picture shows for every tool named",
+    picAuto:"Picture taken from a checkout.", picNone:"No picture yet. The first checkout will fill it in.", picSaved:"Picture saved."
   }
 };
 
@@ -942,6 +1062,11 @@ let photoReviewCount = 0;
 let openProblems = [];
 let idleDays = 60;                             // from app_settings: days unused before a tool is listed to verify
 let verifyCount = 0;                           // admin: tools due for a check
+let jobs = [];                                 // open + closed jobs (the "Shop / Yard" choice is always open)
+let selectedJob = null;                        // job picked on the checkout form
+let toolPics = {};                             // tool name -> picture path
+let picUrls = {};                              // picture path -> signed link
+let picUrlsAt = 0;
 let verifyIdle = [];                           // admin: idle days per available tool (for the count)                         // admin: photo problems not resolved yet                      // admin: returned checkouts whose photos aren't reviewed yet
 
 function isAdmin(){ return !!(profile && profile.role === 'admin'); }
@@ -1129,6 +1254,13 @@ function applyLang(){
   $('tdDocType').innerHTML = ['warranty','receipt','manual','repair_invoice','photo','other']
     .map(d => '<option value="' + d + '">' + escapeHtml(t('dt_' + d)) + '</option>').join('');
   $('tempHint').textContent = t('tempHint');
+  $('lblJob').textContent = t('jobLbl');
+  $('menuTitle').textContent = t('menu'); $('miJobs').textContent = t('miJobs'); $('miJobsSub').textContent = t('miJobsSub');
+  $('miPin').textContent = t('miPin'); $('miLog').textContent = t('miLog'); $('btnMenuClose').textContent = t('close');
+  $('jobsTitle').textContent = t('jobsTitle'); $('jobsHint').textContent = t('jobsHint'); $('btnNewJob').textContent = t('newJob');
+  $('lblJobName').textContent = t('jobName'); $('lblJobCo').textContent = t('jobCo'); $('lblJobAddr').textContent = t('jobAddr');
+  $('btnJobFormCancel').textContent = t('cancel'); $('btnJobSave').textContent = t('saveJob'); $('btnJobsClose').textContent = t('close');
+  if(jobs.length){ renderJobPicks(); renderJobs(); }
   if(profile){ $('btnExport').classList.toggle('hidden', profile.role !== 'admin'); }
   if(profile){
     $('who').textContent = t('hello') + ', ' + profile.full_name + (profile.role === 'admin' ? ' (' + t('admin') + ')' : '');
@@ -1216,7 +1348,7 @@ async function loadAll(){
       .select('tool_code,name_en,name_es,category,location,status,needs_attention,attention_note')
       .order('tool_code'),
     sb.from('checkouts')
-      .select('id,tool_code,user_id,out_at,due_check_at,expected_return_date,notes_out,tools(name_en),owner:profiles!checkouts_user_id_fkey(full_name)')
+      .select('id,tool_code,user_id,out_at,due_check_at,expected_return_date,notes_out,job_id,tools(name_en),owner:profiles!checkouts_user_id_fkey(full_name)')
       .is('in_at', null)
       .order('out_at', { ascending:true }),
     sb.from('checkouts')
@@ -1274,8 +1406,215 @@ async function loadAll(){
   repairsByTool = {};
   if(repairsRes.error){ console.error(repairsRes.error); }
   (repairsRes.data || []).forEach(r => { repairsByTool[r.tool_code] = r; });
+  await Promise.all([loadJobs(), loadPictures()]);
   render();
+  if($('overlayOut').classList.contains('show')) renderJobPicks();
+  if($('overlayJobs').classList.contains('show')) renderJobs();
 }
+
+/* ---------- JOBS ---------- */
+async function loadJobs(){
+  const { data, error } = await sb.from('jobs').select('id,name,company,address,is_shop,status,created_at,closed_at')
+    .order('created_at', { ascending:false });
+  if(error){ console.error(error); return; }
+  jobs = data || [];
+}
+function jobById(id){ return jobs.find(j => j.id === id) || null; }
+function jobLabel(j){ return j ? (j.is_shop ? t('shop') : j.name) : ''; }
+function coTag(j){
+  if(!j || j.is_shop) return '';
+  return '<span class="co-tag co-' + j.company + '">' + (j.company === 'sinai' ? 'Sinai' : 'Aim Higher') + '</span>';
+}
+function openJobsSorted(){
+  // Real jobs newest first, "Shop / Yard" last
+  return jobs.filter(j => j.status === 'open').sort((a, b) => (a.is_shop - b.is_shop) || (a.created_at < b.created_at ? 1 : -1));
+}
+function renderJobPicks(){
+  const el = $('jobPicks');
+  if(!el) return;
+  if(selectedJob && !(jobById(selectedJob) || {}).status) selectedJob = null;
+  if(selectedJob && jobById(selectedJob).status !== 'open') selectedJob = null;
+  el.innerHTML = '';
+  openJobsSorted().forEach(j => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'job-btn' + (selectedJob === j.id ? ' sel' : '');
+    b.innerHTML = (selectedJob === j.id ? '✓ ' : '') + escapeHtml(jobLabel(j)) +
+      '<span class="jb-co">' + (j.is_shop ? '🏠' : (j.company === 'sinai' ? 'Sinai' : 'Aim Higher')) + '</span>';
+    b.onclick = () => { selectedJob = j.id; try{ localStorage.setItem('lastJob', j.id); }catch(e){} renderJobPicks(); updateOutBtn(); };
+    el.appendChild(b);
+  });
+  const add = document.createElement('button');
+  add.type = 'button'; add.className = 'job-btn add'; add.textContent = t('newJob');
+  add.onclick = () => openJobs(true);
+  el.appendChild(add);
+}
+
+let jobsFromCheckout = false;
+let newJobCompany = null;
+let closeArm = null;          // job id waiting for the second "close" tap
+let showClosed = false;
+
+function toolsOutOnJob(id){ return outs.filter(c => c.job_id === id); }
+
+function openJobs(fromCheckout){
+  jobsFromCheckout = fromCheckout === true;
+  closeArm = null;
+  showJobForm(jobsFromCheckout);
+  renderJobs();
+  $('overlayJobs').classList.add('show');
+  if(jobsFromCheckout) setTimeout(() => $('jobName').focus(), 50);
+}
+function closeJobs(){
+  $('overlayJobs').classList.remove('show');
+  jobsFromCheckout = false;
+}
+function showJobForm(on){
+  $('jobForm').classList.toggle('hidden', !on);
+  $('btnNewJob').classList.toggle('hidden', on);
+  if(on){ $('jobName').value = ''; $('jobAddr').value = ''; pickCompany(null); }
+}
+function pickCompany(co){
+  newJobCompany = co;
+  $('coSinai').className = co === 'sinai' ? 'sel-sinai' : '';
+  $('coAim').className = co === 'aim_higher' ? 'sel-aim_higher' : '';
+}
+function toggleClosedJobs(){ showClosed = !showClosed; renderJobs(); }
+
+function jobCard(j){
+  const div = document.createElement('div');
+  div.className = 'card';
+  const n = toolsOutOnJob(j.id).length;
+  div.innerHTML = '<div class="item-name">' + (j.is_shop ? '🏠 ' : '🏗️ ') + escapeHtml(jobLabel(j)) + coTag(j) + '</div>' +
+    (j.address ? '<div class="meta">📍 ' + escapeHtml(j.address) + '</div>' : '') +
+    (j.status === 'closed' ? '<div class="meta">' + t('closedOn') + ' ' + fmtDate(j.closed_at) + '</div>'
+                           : '<div class="meta">' + n + ' ' + (n === 1 ? t('oneToolAtJob') : t('toolsAtJob')) + '</div>');
+  if(j.is_shop) return div;
+  if(j.status === 'closed'){
+    const b = document.createElement('button');
+    b.className = 'tap-btn'; b.textContent = t('reopen');
+    b.onclick = () => reopenJob(j);
+    div.appendChild(b);
+    return div;
+  }
+  if(closeArm === j.id && n){
+    const w = document.createElement('div');
+    w.className = 'job-warn';
+    w.innerHTML = '<b>' + t('closeWithTools') + '</b>' + toolsOutOnJob(j.id).map(c =>
+      '<div>' + codeTag(c.tool_code) + escapeHtml(toolName(c)) + ' — ' + escapeHtml(c.owner ? c.owner.full_name : '') + '</div>').join('');
+    div.appendChild(w);
+  }
+  const b = document.createElement('button');
+  b.className = 'tap-btn';
+  b.textContent = closeArm === j.id ? (n ? t('closeAnyway') : t('closeSure')) : t('closeJob');
+  b.onclick = () => { if(closeArm === j.id) closeJob(j); else { closeArm = j.id; renderJobs(); } };
+  div.appendChild(b);
+  return div;
+}
+function renderJobs(){
+  const el = $('jobsList');
+  el.innerHTML = '';
+  const open = openJobsSorted();
+  if(!open.some(j => !j.is_shop)) el.innerHTML = '<div class="empty">' + t('noJobs') + '</div>';
+  open.forEach(j => el.appendChild(jobCard(j)));
+  const closed = jobs.filter(j => j.status === 'closed');
+  $('btnClosedJobs').textContent = (showClosed ? t('hideClosed') : t('closedJobs')) + ' (' + closed.length + ')';
+  const cl = $('closedJobsList');
+  cl.classList.toggle('hidden', !showClosed);
+  cl.innerHTML = closed.length ? '' : '<div class="empty">' + t('noClosed') + '</div>';
+  closed.forEach(j => cl.appendChild(jobCard(j)));
+}
+function jobErr(error){
+  const m = (error && error.message) || '';
+  toast(m.includes('job_exists') ? t('jobExists') : (m.includes('bad_name') ? t('needJobName') : t('errGeneric')));
+}
+async function saveJob(){
+  const name = $('jobName').value.trim();
+  if(name.length < 2){ toast(t('needJobName')); $('jobName').focus(); return; }
+  if(!newJobCompany){ toast(t('needCompany')); return; }
+  const btn = $('btnJobSave'); btn.disabled = true;
+  const { data, error } = await sb.rpc('create_job', { p_name: name, p_company: newJobCompany, p_address: $('jobAddr').value.trim() });
+  btn.disabled = false;
+  if(error){ console.error(error); jobErr(error); return; }
+  toast(t('jobSaved'));
+  await loadJobs();
+  if(jobsFromCheckout && data && data.id){
+    selectedJob = data.id;
+    try{ localStorage.setItem('lastJob', data.id); }catch(e){}
+    closeJobs();
+    renderJobPicks(); updateOutBtn();
+    return;
+  }
+  showJobForm(false);
+  renderJobs();
+}
+async function closeJob(j){
+  const { error } = await sb.rpc('close_job', { p_job_id: j.id });
+  closeArm = null;
+  if(error){ console.error(error); jobErr(error); return; }
+  toast(t('jobClosedOk'));
+  await loadJobs(); renderJobs(); render();
+}
+async function reopenJob(j){
+  const { error } = await sb.rpc('reopen_job', { p_job_id: j.id });
+  if(error){ console.error(error); jobErr(error); return; }
+  toast(t('jobReopened'));
+  await loadJobs(); renderJobs();
+}
+
+/* ---------- MENU + HOME ---------- */
+function openMenu(){ $('overlayMenu').classList.add('show'); }
+function closeMenuThen(fn){ $('overlayMenu').classList.remove('show'); fn(); }
+// Tapping the logo goes back to the main page from anywhere
+function goHome(){
+  document.querySelectorAll('.overlay.show').forEach(o => {
+    if(o.id === 'overlayPin' && pinForced) return;
+    o.classList.remove('show');
+  });
+  closeCamera();
+  jobsFromCheckout = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if(me) loadAll();
+}
+
+/* ---------- TOOL PICTURES (one per kind of tool) ---------- */
+const CAT_ICON = { 'Blowers':'🌬️', 'Chainsaws':'🪚', 'Compactors':'🧱', 'Compressors':'💨', 'Concrete Saws':'🪚', 'Demo Tools':'🔨',
+  'Drills':'🔩', 'Electrical':'🔌', 'Fasteners':'🔩', 'Generators':'⚡', 'Hand Tools':'🔧', 'Hoses':'🌀', 'Ladders':'🪜',
+  'Levels':'📏', 'Misc':'🧰', 'Nail Guns':'🔨', 'Pumps':'💧', 'Rebar Tools':'⛓️', 'Rigging':'⛓️', 'Roofing Equipment':'🏠',
+  'Saws':'🪚', 'Site Equipment':'🚧', 'Washers':'💦' };
+async function loadPictures(){
+  const { data, error } = await sb.from('tool_pictures').select('tool_name,photo_path');
+  if(error){ console.error(error); return; }
+  toolPics = {};
+  (data || []).forEach(r => { toolPics[r.tool_name] = r.photo_path; });
+  // Signed links last an hour; renew them after 50 minutes
+  if(Date.now() - picUrlsAt > 50 * 60 * 1000){ picUrls = {}; picUrlsAt = Date.now(); }
+  const need = Object.values(toolPics).filter(p => !picUrls[p]);
+  if(!need.length) return;
+  const signed = await sb.storage.from(PHOTO_BUCKET).createSignedUrls(need, 3600);
+  if(signed.error){ console.error(signed.error); return; }
+  (signed.data || []).forEach(r => { if(r.signedUrl) picUrls[r.path] = r.signedUrl; });
+}
+function toolByCode(code){ return tools.find(x => x.tool_code === code) || null; }
+// Small square picture for a tool (or its category icon until a picture exists)
+function picHtml(name, category, zoom){
+  const path = toolPics[name];
+  const url = path && picUrls[path];
+  if(url){
+    if(zoom) return '<button type="button" class="tool-pic" data-pic="' + escapeHtml(path) + '"><img src="' + escapeHtml(url) + '" alt="" loading="lazy"></button>';
+    return '<span class="tool-pic"><img src="' + escapeHtml(url) + '" alt="" loading="lazy"></span>';
+  }
+  return '<span class="tool-pic" aria-hidden="true">' + (CAT_ICON[category] || '🛠️') + '</span>';
+}
+function picForCode(code, fallbackName, zoom){
+  const x = toolByCode(code);
+  return picHtml(x ? x.name_en : fallbackName, x ? x.category : '', zoom);
+}
+// Tap a picture on a card to see it big
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('button.tool-pic[data-pic]');
+  if(b){ ev.stopPropagation(); viewPhoto(b.getAttribute('data-pic')); }
+});
 
 /* ---------- RENDER ---------- */
 function codeTag(code){ return '<span class="code">' + escapeHtml(code) + '</span>'; }
@@ -1292,11 +1631,12 @@ function outCard(c){
   const div = document.createElement('div');
   div.className = 'card' + (st === 'overdue' ? ' overdue-hard' : (st === 'past_due' ? ' pastdue' : ''));
   div.innerHTML =
-    '<div class="row-top"><div>' +
+    '<div class="row-top"><div class="with-pic">' + picForCode(c.tool_code, toolName(c), true) + '<div>' +
       '<div class="item-name">' + codeTag(c.tool_code) + escapeHtml(toolName(c)) + '</div>' +
       '<div class="meta">' + t('outTo') + ' ' + escapeHtml(c.owner ? c.owner.full_name : '') + ' — ' + t('since') + ' ' + fmtDate(c.out_at) +
         (days >= 1 ? ' — ' + days + ' ' + t('days') : '') + dueMeta(c) + '</div>' +
-    '</div>' + duePill(c) + '</div>' +
+      (c.job_id && jobById(c.job_id) ? '<div class="meta">🏗️ ' + escapeHtml(jobLabel(jobById(c.job_id))) + '</div>' : '') +
+    '</div></div>' + duePill(c) + '</div>' +
     (c.notes_out ? '<div class="note">' + escapeHtml(c.notes_out) + '</div>' : '');
   return div;
 }
@@ -1707,7 +2047,7 @@ async function viewPhoto(path){
 
 /* ---------- CHECK OUT ---------- */
 function updateOutBtn(){
-  $('btnSubmit').disabled = !(selectedTool && photos.out);
+  $('btnSubmit').disabled = !(selectedTool && photos.out && selectedJob);
 }
 
 function openCheckout(){
@@ -1717,6 +2057,11 @@ function openCheckout(){
   $('chosen').classList.add('hidden');
   $('outSearch').classList.remove('hidden');
   resetPhoto('out');
+  // Start on the job this person used last time (if it's still open); they can tap another
+  let last = null; try{ last = localStorage.getItem('lastJob'); }catch(e){}
+  const lj = last && jobById(last);
+  selectedJob = lj && lj.status === 'open' ? lj.id : null;
+  renderJobPicks();
   updateOutBtn();
   renderPicks();
   $('overlayOut').classList.add('show');
@@ -1759,9 +2104,9 @@ function renderPicks(){
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'pick';
-    b.innerHTML = codeTag(x.tool_code) + escapeHtml(x.name_en) +
+    b.innerHTML = '<div class="with-pic">' + picHtml(x.name_en, x.category) + '<div>' + codeTag(x.tool_code) + escapeHtml(x.name_en) +
       (x.name_es ? '<div class="sub">' + escapeHtml(x.name_es) + '</div>' : '') +
-      '<div class="sub">' + escapeHtml([x.category, x.location].filter(Boolean).join(' — ')) + '</div>';
+      '<div class="sub">' + escapeHtml([x.category, x.location].filter(Boolean).join(' — ')) + '</div></div></div>';
     b.insertAdjacentHTML('beforeend', warnHtml(x));
     b.onclick = () => chooseTool(x);
     el.appendChild(b);
@@ -1773,9 +2118,10 @@ function chooseTool(x){
   $('picks').innerHTML = '';
   $('outSearch').classList.add('hidden');
   const c = $('chosen');
-  c.innerHTML = t('chosen') + ' ' + codeTag(x.tool_code) + '<strong>' + escapeHtml(x.name_en) + '</strong>' +
+  c.innerHTML = '<div class="with-pic">' + picHtml(x.name_en, x.category) + '<div>' +
+    t('chosen') + ' ' + codeTag(x.tool_code) + '<strong>' + escapeHtml(x.name_en) + '</strong>' +
     '<div class="sub" style="font-size:12px;color:var(--sub);margin-top:2px;">' +
-    escapeHtml([x.category, x.location].filter(Boolean).join(' — ')) + '</div>';
+    escapeHtml([x.category, x.location].filter(Boolean).join(' — ')) + '</div></div></div>';
   c.insertAdjacentHTML('beforeend', warnHtml(x));
   c.classList.remove('hidden');
   c.onclick = () => {
@@ -1793,6 +2139,7 @@ function chooseTool(x){
 async function submitCheckout(){
   if(!selectedTool) return;
   if(!photos.out){ toast(t('needPhoto')); return; }
+  if(!selectedJob){ toast(t('needJob')); return; }
   const btn = $('btnSubmit');
   btn.disabled = true;
   btn.textContent = t('uploading');
@@ -1808,14 +2155,17 @@ async function submitCheckout(){
   const { error } = await sb.rpc('check_out_tool', {
     p_tool_code: selectedTool.tool_code,
     p_photo_path: photoPath,
-    p_notes: $('outNotes').value.trim()
+    p_notes: $('outNotes').value.trim(),
+    p_job_id: selectedJob
   });
   btn.textContent = t('confirmOut');
 
   if(error){
     console.error(error);
     const m = error.message || '';
-    toast(m.includes('tool_not_available') ? t('errNotAvailable') : (m.includes('photo_required') ? t('needPhoto') : t('errGeneric')));
+    toast(m.includes('tool_not_available') ? t('errNotAvailable') : (m.includes('photo_required') ? t('needPhoto') :
+      (m.includes('job_closed') ? t('jobClosedErr') : (m.includes('job_required') ? t('needJob') : t('errGeneric')))));
+    if(m.includes('job_closed')){ selectedJob = null; }
     await loadAll();
     updateOutBtn();
     return;
@@ -1835,9 +2185,9 @@ function checkinPick(c, forOther){
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'pick';
-  b.innerHTML = codeTag(c.tool_code) + escapeHtml(toolName(c)) +
+  b.innerHTML = '<div class="with-pic">' + picForCode(c.tool_code, toolName(c)) + '<div>' + codeTag(c.tool_code) + escapeHtml(toolName(c)) +
     '<div class="sub">' + t('outTo') + ' ' + escapeHtml(c.owner ? c.owner.full_name : '') +
-    ' — ' + t('since') + ' ' + fmtDate(c.out_at) + '</div>';
+    ' — ' + t('since') + ' ' + fmtDate(c.out_at) + '</div></div></div>';
   b.onclick = () => startCheckin(c, forOther);
   return b;
 }
@@ -2810,6 +3160,7 @@ async function openToolDetail(code){
   const x = tools.find(tt => tt.tool_code === code) || { tool_code: code, name_en: '' };
   $('tdHead').innerHTML = codeTag(code) + escapeHtml(x.name_en) +
     '<div class="sub">📍 ' + escapeHtml(x.location || '—') + ' · ' + escapeHtml(x.status || '') + '</div>';
+  renderToolPic(x);
   $('tdWarranty').className = 'wr-banner'; $('tdWarranty').textContent = '…';
   $('tdInfo').innerHTML = ''; $('tdDocs').innerHTML = ''; $('tdHist').innerHTML = '<div class="empty">…</div>';
   $('tdInfoForm').classList.add('hidden'); $('tdInfo').classList.remove('hidden'); $('btnTdEdit').classList.remove('hidden');
@@ -2831,6 +3182,42 @@ async function openToolDetail(code){
   renderToolInfo(reps.data || []);
   renderToolDocs(docs.data || []);
   renderToolHistory(outs.data || [], reps.data || [], checks.data || []);
+}
+
+function renderToolPic(x){
+  const has = !!toolPics[x.name_en];
+  $('tdPic').innerHTML = picHtml(x.name_en, x.category, true);
+  $('lblTdPic').textContent = has ? t('picChange') : t('picAdd');
+  const same = tools.filter(y => y.name_en === x.name_en).length;
+  $('tdPicHint').textContent = has ? (t('picHintAll') + ' “' + x.name_en + '” (' + same + ').') : t('picNone');
+}
+// Admin picks a photo (camera or phone gallery); it's shrunk and becomes the picture for this kind of tool
+async function toolPicPicked(){
+  const input = $('tdPicFile');
+  const file = input.files && input.files[0];
+  input.value = '';
+  const x = toolByCode(tdTool);
+  if(!file || !x || !me) return;
+  const lbl = $('lblTdPic'); lbl.textContent = t('uploading');
+  let blob = file;
+  try{
+    const img = await loadImage(file);
+    const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    blob = (await canvasToBlob(cv)) || file;
+  }catch(e){ console.error(e); }
+  const safe = String(x.tool_code).replace(/[^A-Za-z0-9_-]/g, '_');
+  const path = me.id + '/pic/' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + safe + '.jpg';
+  const up = await sb.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false });
+  if(up.error){ console.error(up.error); toast(t('photoErr')); renderToolPic(x); return; }
+  const { error } = await sb.rpc('set_tool_picture', { p_tool_name: x.name_en, p_photo_path: path });
+  if(error){ console.error(error); toast(t('errGeneric')); renderToolPic(x); return; }
+  await loadPictures();
+  renderToolPic(x);
+  render();
+  toast(t('picSaved'));
 }
 
 function renderToolInfo(repairs){
@@ -3056,9 +3443,19 @@ async function submitFix(){
   const vv = window.visualViewport;
   const root = document.documentElement;
   function fitToVisible(){
-    root.style.setProperty('--vvh', (vv ? vv.height : window.innerHeight) + 'px');
+    const h = vv ? vv.height : window.innerHeight;
+    root.style.setProperty('--vvh', h + 'px');
     root.style.setProperty('--vvtop', (vv ? vv.offsetTop : 0) + 'px');
+    // Keyboard open = visible area much shorter than the screen: hide the floating logo to save room
+    document.body.classList.toggle('kb-open', h < window.innerHeight * 0.75 || (screen.height && h < screen.height * 0.6));
   }
+  // Show the floating home logo whenever a pop-up (not the camera) is open
+  function syncPop(){
+    const open = [...document.querySelectorAll('.overlay.show')].filter(o => o.id !== 'overlayCam');
+    const forced = typeof pinForced !== 'undefined' && pinForced && open.length === 1 && open[0].id === 'overlayPin';
+    document.body.classList.toggle('pop-open', open.length > 0 && !document.querySelector('#overlayCam.show') && !forced);
+  }
+  new MutationObserver(syncPop).observe(document.body, { subtree:true, attributes:true, attributeFilter:['class'] });
   if(vv){ vv.addEventListener('resize', fitToVisible); vv.addEventListener('scroll', fitToVisible); }
   window.addEventListener('resize', fitToVisible);
   fitToVisible();

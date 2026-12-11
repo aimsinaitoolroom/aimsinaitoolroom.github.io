@@ -338,10 +338,11 @@ select{width:100%; padding:12px; border:1px solid var(--border); border-radius:8
     <h2 class="section" id="hOut"></h2>
     <div id="outList"></div>
 
-    <h2 class="section" id="hRecent"></h2>
-    <div id="recentList"></div>
+    <!-- Recent returns are kept off the main page (too cluttered); the History button opens them -->
+    <h2 class="section hidden" id="hRecent"></h2>
+    <div id="recentList" class="hidden"></div>
 
-    <button class="tap-btn" id="btnLog" onclick="openFullLog()"></button>
+    <button class="admin-btn" id="btnLog" onclick="openFullLog()" style="margin-top:22px;"></button>
   </div>
 </main>
 
@@ -717,7 +718,7 @@ const T = {
     confirmIn:"Devolver", nothingToReturn:"No hay nada afuera por ahora.",
     pickCondition:"Elija una condición primero.", needNote:"Escriba una nota corta sobre el problema.",
     doneIn:"Devuelta:", errNotOut:"Esa herramienta ya fue devuelta.",
-    viewLog:"Ver historial completo →", logTitle:"Historial completo",
+    viewLog:"📋 Ver historial (devoluciones y salidas) →", logTitle:"Historial completo",
     exportCsv:"⇩ Exportar todo a CSV (abre en Excel)", loadMore:"Cargar más",
     noEntries:"Sin entradas todavía.", close:"Cerrar",
     cancelBtn:"¿Herramienta equivocada? Cancelar", cancelled:"Cancelada",
@@ -823,7 +824,7 @@ const T = {
     confirmIn:"Check It In", nothingToReturn:"Nothing is checked out right now.",
     pickCondition:"Pick a condition first.", needNote:"Add a quick note on what's wrong.",
     doneIn:"Checked in:", errNotOut:"That item was already checked in.",
-    viewLog:"View Full Log →", logTitle:"Full Log",
+    viewLog:"📋 View history (returns and checkouts) →", logTitle:"Full Log",
     exportCsv:"⇩ Export All Entries as CSV (opens in Excel)", loadMore:"Load more",
     noEntries:"No entries yet.", close:"Close",
     cancelBtn:"Wrong item? Cancel", cancelled:"Cancelled",

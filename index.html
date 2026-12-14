@@ -303,6 +303,14 @@ button.tool-pic{cursor:zoom-in;}
 .td-pic{display:flex; gap:12px; align-items:center; margin:12px 0 4px;}
 .td-pic .tool-pic{width:96px; height:96px; font-size:40px; border-radius:14px;}
 .td-pic .photo-btn{margin:0; padding:12px 8px; font-size:14px;}
+.pic-ctl{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+.pic-act{flex:1; min-width:120px; text-align:center; padding:11px 8px; border-radius:10px; border:1px solid var(--border); background:var(--soft);
+  color:var(--orange-ink); font-weight:700; font-size:14px; text-decoration:none; font-family:inherit; cursor:pointer;}
+.pic-paste{flex-basis:100%; display:flex; gap:8px;}
+.pic-paste input{flex:1; min-width:0; padding:11px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:var(--bg); color:var(--text); font-family:inherit;}
+.pic-paste .btn-submit{flex:0 0 auto; padding:11px 16px;}
+#overlayPics .tool-pic, #overlayBigPic img{background:#fff;}
+.tool-pic img{background:#fff; object-fit:contain !important;}
 /* Jobs */
 .job-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;}
 .job-btn{padding:14px 10px; border-radius:12px; border:2px solid var(--border); background:var(--card); color:var(--text);
@@ -381,6 +389,7 @@ button.tool-pic{cursor:zoom-in;}
       <button class="admin-btn" id="btnVerify" onclick="openVerify()"></button>
       <button class="admin-btn" id="btnPeople" onclick="openPeople()"></button>
       <button class="admin-btn" id="btnTools" onclick="openToolsList()"></button>
+      <button class="admin-btn" id="btnPics" onclick="openPics()"></button>
     </div>
 
     <h2 class="section"><span id="hAttn"></span> <span id="attnCount" class="badge" style="display:none;"></span></h2>
@@ -709,6 +718,7 @@ button.tool-pic{cursor:zoom-in;}
         <div class="hint" id="tdPicHint"></div>
       </div>
     </div>
+    <div id="tdPicLinks"></div>
     <div class="wr-banner" id="tdWarranty"></div>
 
     <h2 class="section"><span id="hTdInfo"></span> <button type="button" class="kb-btn" id="btnTdEdit" onclick="editToolInfo()"></button></h2>
@@ -751,6 +761,29 @@ button.tool-pic{cursor:zoom-in;}
 <div id="toast"></div>
 
 <button type="button" id="homeFab" onclick="goHome()" aria-label="Home"><img src="icons/logo-navy.png" alt="Sinai · Aim Higher Construction"></button>
+
+<!-- Tool pictures (admin) -->
+<div class="overlay" id="overlayPics">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 id="picsTitle"></h3>
+      <button type="button" class="sheet-x" onclick="$('overlayPics').classList.remove('show')" aria-label="Close">✕</button>
+    </div>
+    <div class="hint" id="picsHowTo"></div>
+    <div class="hint" id="picsHint" style="font-weight:700;"></div>
+    <input type="text" id="picSearch" autocomplete="off" oninput="renderPics()">
+    <div id="picsList"></div>
+    <div class="sheet-actions"><button class="btn-cancel" style="flex:1" id="btnPicsClose" onclick="$('overlayPics').classList.remove('show')"></button></div>
+  </div>
+</div>
+
+<!-- Big picture -->
+<div class="overlay" id="overlayBigPic" onclick="this.classList.remove('show')">
+  <div class="sheet" style="text-align:center;">
+    <img id="bigPicImg" alt="" referrerpolicy="no-referrer" style="max-width:100%; max-height:60vh; border-radius:12px; background:#fff;">
+    <div class="sheet-actions"><button class="btn-cancel" style="flex:1" id="btnBigPicClose"></button></div>
+  </div>
+</div>
 
 <!-- Menu (top right) -->
 <div class="overlay" id="overlayMenu">
@@ -916,7 +949,12 @@ const T = {
     jobExists:"Ya hay un trabajo abierto con ese nombre.", needJobName:"Escriba el nombre del trabajo.", needCompany:"Elija Sinai o Aim Higher.",
     needJob:"Elija el trabajo.", jobClosedErr:"Ese trabajo ya se cerró. Elija otro.", closedOn:"Cerrado",
     picAdd:"📷 Agregar foto", picChange:"📷 Cambiar foto", picHintAll:"Esta foto se muestra para todas las herramientas llamadas",
-    picAuto:"Foto tomada de una salida.", picNone:"Sin foto todavía. La primera salida la llenará sola.", picSaved:"Foto guardada."
+    picAuto:"Foto tomada de una salida.", picNone:"Sin foto todavía.", picSaved:"Foto guardada.",
+    picFind:"🔎 Buscar en Home Depot", picPaste:"🔗 Pegar enlace de foto", picUploadBtn:"📷 Subir foto",
+    picBadLink:"Ese enlace no es una foto. Copie la dirección de la imagen (no de la página).", picChecking:"Revisando la foto…",
+    picsBtn:"🖼️ Fotos de herramientas", picsTitle:"Fotos de herramientas", picMissing:"sin foto", picMissingShort:"sin foto", picDone:"con foto",
+    picTool:"herramienta", picTools:"herramientas", picSearchPh:"Buscar herramienta…",
+    picsHowTo:"Computadora: toque Buscar en Home Depot, haga clic derecho en la foto → Copiar dirección de imagen, y péguela aquí. Teléfono: mantenga presionada la foto → Guardar en Fotos, luego Subir foto."
   },
   en: {
     tagline:"Log what goes out, log what comes back, with condition and date.",
@@ -1034,7 +1072,12 @@ const T = {
     jobExists:"There's already an open job with that name.", needJobName:"Type the job name.", needCompany:"Pick Sinai or Aim Higher.",
     needJob:"Pick the job.", jobClosedErr:"That job was closed. Pick another.", closedOn:"Closed",
     picAdd:"📷 Add picture", picChange:"📷 Change picture", picHintAll:"This picture shows for every tool named",
-    picAuto:"Picture taken from a checkout.", picNone:"No picture yet. The first checkout will fill it in.", picSaved:"Picture saved."
+    picAuto:"Picture taken from a checkout.", picNone:"No picture yet.", picSaved:"Picture saved.",
+    picFind:"🔎 Search Home Depot", picPaste:"🔗 Paste picture link", picUploadBtn:"📷 Upload picture",
+    picBadLink:"That link isn't a picture. Copy the image address (not the page address).", picChecking:"Checking the picture…",
+    picsBtn:"🖼️ Tool pictures", picsTitle:"Tool pictures", picMissing:"without a picture", picMissingShort:"missing", picDone:"done",
+    picTool:"tool", picTools:"tools", picSearchPh:"Search tools…",
+    picsHowTo:"Computer: tap Search Home Depot, right-click the picture → Copy image address, and paste it here. Phone: press and hold the picture → Save to Photos, then Upload picture."
   }
 };
 
@@ -1261,6 +1304,9 @@ function applyLang(){
   $('lblJobName').textContent = t('jobName'); $('lblJobCo').textContent = t('jobCo'); $('lblJobAddr').textContent = t('jobAddr');
   $('btnJobFormCancel').textContent = t('cancel'); $('btnJobSave').textContent = t('saveJob'); $('btnJobsClose').textContent = t('close');
   if(jobs.length){ renderJobPicks(); renderJobs(); }
+  $('picsTitle').textContent = t('picsTitle'); $('picsHowTo').textContent = t('picsHowTo');
+  $('picSearch').placeholder = t('picSearchPh'); $('btnPicsClose').textContent = t('close'); $('btnBigPicClose').textContent = t('close');
+  $('btnPics').textContent = t('picsBtn');
   if(profile){ $('btnExport').classList.toggle('hidden', profile.role !== 'admin'); }
   if(profile){
     $('who').textContent = t('hello') + ', ' + profile.full_name + (profile.role === 'admin' ? ' (' + t('admin') + ')' : '');
@@ -1408,6 +1454,7 @@ async function loadAll(){
   (repairsRes.data || []).forEach(r => { repairsByTool[r.tool_code] = r; });
   await Promise.all([loadJobs(), loadPictures()]);
   render();
+  if(isAdmin()){ const m = missingPicCount(); $('btnPics').textContent = t('picsBtn') + (m ? ' (' + m + ' ' + t('picMissingShort') + ')' : ''); }
   if($('overlayOut').classList.contains('show')) renderJobPicks();
   if($('overlayJobs').classList.contains('show')) renderJobs();
 }
@@ -1562,6 +1609,84 @@ async function reopenJob(j){
   await loadJobs(); renderJobs();
 }
 
+function showBigPic(url){
+  $('bigPicImg').src = url;
+  $('overlayBigPic').classList.add('show');
+}
+
+/* ---------- PICTURE TOOLS (admin): search Home Depot, paste a picture link, or upload ---------- */
+function hdSearchUrl(name){ return 'https://www.homedepot.com/s/' + encodeURIComponent(name); }
+function testImage(url){
+  return new Promise(res => { const im = new Image(); im.referrerPolicy = 'no-referrer';
+    im.onload = () => res(im.naturalWidth > 20); im.onerror = () => res(false); im.src = url;
+    setTimeout(() => res(false), 12000); });
+}
+async function savePicLink(name, url, after){
+  url = (url || '').trim();
+  if(!/^https:\/\/\S+$/.test(url)){ toast(t('picBadLink')); return false; }
+  toast(t('picChecking'));
+  if(!(await testImage(url))){ toast(t('picBadLink')); return false; }
+  const { error } = await sb.rpc('set_tool_picture_url', { p_tool_name: name, p_url: url });
+  if(error){ console.error(error); toast(t('errGeneric')); return false; }
+  await loadPictures();
+  render();
+  toast(t('picSaved'));
+  if(after) after();
+  return true;
+}
+// One row of picture controls for a kind of tool
+function picControls(name, onSaved){
+  const wrap = document.createElement('div');
+  wrap.className = 'pic-ctl';
+  const hd = document.createElement('a');
+  hd.className = 'pic-act'; hd.href = hdSearchUrl(name); hd.target = '_blank'; hd.rel = 'noopener';
+  hd.textContent = t('picFind');
+  const lk = document.createElement('button');
+  lk.type = 'button'; lk.className = 'pic-act'; lk.textContent = t('picPaste');
+  const row = document.createElement('div');
+  row.className = 'pic-paste hidden';
+  row.innerHTML = '<input type="text" inputmode="url" autocomplete="off" placeholder="https://images.thdstatic.com/…">' +
+    '<button type="button" class="btn-submit">' + t('save') + '</button>';
+  lk.onclick = () => { row.classList.toggle('hidden'); if(!row.classList.contains('hidden')) row.querySelector('input').focus(); };
+  row.querySelector('button').onclick = async () => {
+    const btn = row.querySelector('button'); btn.disabled = true;
+    await savePicLink(name, row.querySelector('input').value, onSaved);
+    btn.disabled = false;
+  };
+  wrap.appendChild(hd); wrap.appendChild(lk); wrap.appendChild(row);
+  return wrap;
+}
+
+// 🖼️ Tool pictures screen: every kind of tool, the ones without a picture first
+function picGroups(){
+  const g = {};
+  tools.forEach(x => { if(x.status === 'retired') return; (g[x.name_en] = g[x.name_en] || { name: x.name_en, category: x.category, n: 0, code: x.tool_code }).n++; });
+  return Object.values(g).sort((a, b) => (!!toolPics[a.name] - !!toolPics[b.name]) || a.name.localeCompare(b.name));
+}
+function missingPicCount(){ return picGroups().filter(g => !toolPics[g.name]).length; }
+function openPics(){ $('picSearch').value = ''; renderPics(); $('overlayPics').classList.add('show'); }
+function renderPics(){
+  const q = $('picSearch').value.trim().toLowerCase();
+  const all = picGroups();
+  const miss = all.filter(g => !toolPics[g.name]).length;
+  $('picsHint').textContent = miss + ' ' + t('picMissing') + ' · ' + (all.length - miss) + ' ' + t('picDone');
+  const box = $('picsList'); box.innerHTML = '';
+  all.filter(g => !q || g.name.toLowerCase().includes(q)).slice(0, 80).forEach(g => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = '<div class="with-pic">' + picHtml(g.name, g.category, true) + '<div><div class="item-name">' + escapeHtml(g.name) + '</div>' +
+      '<div class="meta">' + escapeHtml(g.category || '') + ' · ' + g.n + ' ' + (g.n === 1 ? t('picTool') : t('picTools')) +
+      (toolPics[g.name] ? ' · ✓' : '') + '</div></div></div>';
+    card.appendChild(picControls(g.name, renderPics));
+    const up = document.createElement('button');
+    up.type = 'button'; up.className = 'pic-act pic-up'; up.textContent = t('picUploadBtn');
+    up.onclick = () => openToolDetail(g.code);
+    card.querySelector('.pic-ctl').insertBefore(up, card.querySelector('.pic-paste'));
+    box.appendChild(card);
+  });
+  $('btnPics').textContent = t('picsBtn') + (miss ? ' (' + miss + ' ' + t('picMissingShort') + ')' : '');
+}
+
 /* ---------- MENU + HOME ---------- */
 function openMenu(){ $('overlayMenu').classList.add('show'); }
 function closeMenuThen(fn){ $('overlayMenu').classList.remove('show'); fn(); }
@@ -1583,13 +1708,14 @@ const CAT_ICON = { 'Blowers':'🌬️', 'Chainsaws':'🪚', 'Compactors':'🧱',
   'Levels':'📏', 'Misc':'🧰', 'Nail Guns':'🔨', 'Pumps':'💧', 'Rebar Tools':'⛓️', 'Rigging':'⛓️', 'Roofing Equipment':'🏠',
   'Saws':'🪚', 'Site Equipment':'🚧', 'Washers':'💦' };
 async function loadPictures(){
-  const { data, error } = await sb.from('tool_pictures').select('tool_name,photo_path');
+  const { data, error } = await sb.from('tool_pictures').select('tool_name,photo_path,image_url');
   if(error){ console.error(error); return; }
   toolPics = {};
-  (data || []).forEach(r => { toolPics[r.tool_name] = r.photo_path; });
+  // Store picture = web link (shown as is); uploaded picture = private file (needs a signed link)
+  (data || []).forEach(r => { toolPics[r.tool_name] = r.image_url ? { web: r.image_url } : { path: r.photo_path }; });
   // Signed links last an hour; renew them after 50 minutes
   if(Date.now() - picUrlsAt > 50 * 60 * 1000){ picUrls = {}; picUrlsAt = Date.now(); }
-  const need = Object.values(toolPics).filter(p => !picUrls[p]);
+  const need = Object.values(toolPics).filter(p => p.path && !picUrls[p.path]).map(p => p.path);
   if(!need.length) return;
   const signed = await sb.storage.from(PHOTO_BUCKET).createSignedUrls(need, 3600);
   if(signed.error){ console.error(signed.error); return; }
@@ -1597,14 +1723,22 @@ async function loadPictures(){
 }
 function toolByCode(code){ return tools.find(x => x.tool_code === code) || null; }
 // Small square picture for a tool (or its category icon until a picture exists)
+function picUrlFor(name){
+  const p = toolPics[name];
+  if(!p) return '';
+  return p.web || (p.path && picUrls[p.path]) || '';
+}
 function picHtml(name, category, zoom){
-  const path = toolPics[name];
-  const url = path && picUrls[path];
+  const url = picUrlFor(name);
+  const icon = CAT_ICON[category] || '🛠️';
   if(url){
-    if(zoom) return '<button type="button" class="tool-pic" data-pic="' + escapeHtml(path) + '"><img src="' + escapeHtml(url) + '" alt="" loading="lazy"></button>';
-    return '<span class="tool-pic"><img src="' + escapeHtml(url) + '" alt="" loading="lazy"></span>';
+    // If a store link ever stops working, fall back to the category icon
+    const img = '<img src="' + escapeHtml(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer" ' +
+      'onerror="this.parentNode.innerHTML=\'' + icon + '\'">';
+    if(zoom) return '<button type="button" class="tool-pic" data-picurl="' + escapeHtml(url) + '">' + img + '</button>';
+    return '<span class="tool-pic">' + img + '</span>';
   }
-  return '<span class="tool-pic" aria-hidden="true">' + (CAT_ICON[category] || '🛠️') + '</span>';
+  return '<span class="tool-pic" aria-hidden="true">' + icon + '</span>';
 }
 function picForCode(code, fallbackName, zoom){
   const x = toolByCode(code);
@@ -1612,8 +1746,8 @@ function picForCode(code, fallbackName, zoom){
 }
 // Tap a picture on a card to see it big
 document.addEventListener('click', ev => {
-  const b = ev.target.closest && ev.target.closest('button.tool-pic[data-pic]');
-  if(b){ ev.stopPropagation(); viewPhoto(b.getAttribute('data-pic')); }
+  const b = ev.target.closest && ev.target.closest('button.tool-pic[data-picurl]');
+  if(b && b.querySelector('img')){ ev.stopPropagation(); showBigPic(b.getAttribute('data-picurl')); }
 });
 
 /* ---------- RENDER ---------- */
@@ -3190,6 +3324,8 @@ function renderToolPic(x){
   $('lblTdPic').textContent = has ? t('picChange') : t('picAdd');
   const same = tools.filter(y => y.name_en === x.name_en).length;
   $('tdPicHint').textContent = has ? (t('picHintAll') + ' “' + x.name_en + '” (' + same + ').') : t('picNone');
+  const box = $('tdPicLinks'); box.innerHTML = '';
+  box.appendChild(picControls(x.name_en, () => renderToolPic(x)));
 }
 // Admin picks a photo (camera or phone gallery); it's shrunk and becomes the picture for this kind of tool
 async function toolPicPicked(){

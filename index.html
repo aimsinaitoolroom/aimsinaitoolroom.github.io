@@ -146,6 +146,13 @@ h2.section::before{content:""; width:4px; height:16px; border-radius:2px; backgr
   padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px)); max-height:calc(var(--vvh, 100dvh) - 16px); overflow-y:auto;
   overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
 }
+/* Title row that stays at the top while the list scrolls, with an X to close */
+.sheet-head{position:sticky; top:-20px; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  background:var(--card); margin:-20px -18px 10px; padding:16px 18px 10px; border-bottom:1px solid var(--border);}
+.sheet-head h3{margin:0 !important;}
+.sheet-x{flex-shrink:0; width:42px; height:42px; border-radius:50%; border:1px solid var(--border); background:var(--soft);
+  color:var(--text); font-size:20px; font-weight:700; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;}
+.sheet-x:active{transform:scale(.94);}
 .sheet h3{margin:0 0 14px; font-size:20px; font-weight:800; letter-spacing:-0.02em;}
 label{display:block; font-size:13px; font-weight:bold; color:var(--sub); margin:14px 0 5px;}
 input[type=text], input[type=password], textarea{
@@ -375,7 +382,10 @@ select{width:100%; padding:12px; border:1px solid var(--border); border-radius:8
 <!-- Full Log sheet -->
 <div class="overlay" id="overlayLog">
   <div class="sheet">
-    <h3 id="logTitle"></h3>
+    <div class="sheet-head">
+      <h3 id="logTitle"></h3>
+      <button type="button" class="sheet-x" onclick="closeAll()" aria-label="Close">✕</button>
+    </div>
     <button class="export-btn hidden" id="btnExport" onclick="exportCSV()"></button>
     <div id="logList"></div>
     <button class="tap-btn hidden" id="btnLogMore" onclick="loadMoreLog()"></button>
